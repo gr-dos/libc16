@@ -2,7 +2,7 @@
 
 **Issue:** gr-dos/libc16#48, the first task of the 1.00 tracking issue #47
 **Audited:** libc16 0.21 (`a67fab7`), libkitchen16 0.02, Open Watcom `2026-10-01-Build`, 2026-12-04
-**Status:** findings for maintainer review. This is a scope and evidence audit. It does not claim that libc16 conforms to C90 as a hosted implementation, and it implements nothing.
+**Status:** reviewed. The maintainer's decisions (§10) and review findings F1–F5 (PR #49) are incorporated. This is a scope and evidence audit. It does not claim that libc16 conforms to C90 as a hosted implementation, and it implements nothing.
 
 ## 1. Reference and method
 
@@ -48,12 +48,12 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<signal.h>` | 7.7 | **Done** | only `SIGINT` (Ctrl-C) and `SIGABRT` (`abort`) arrive other than through `raise`, which C90 allows |
 | `<stdarg.h>` | 7.8 | **Done** | no test of a variadic function compiled with the default register convention (§7.3) |
 | `<stddef.h>` | 7.1.6 | **Done** | no test of the type sizes |
-| `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 22 in libc16, 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 10 missing; `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
+| `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 22 in libc16, 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 9 missing, and `gets` unsupported (Q5); `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
 | `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 15 in libc16, 2 (`atof`, `strtod`) in libkitchen16, 11 missing; `div_t`, `ldiv_t`, `MB_CUR_MAX` and `wchar_t` missing |
 | `<string.h>` | 7.11 | **Partial** | `strspn`, `strtok`, `strcoll` and `strxfrm` missing |
 | `<time.h>` | 7.12 | **Partial** | `clock`, `difftime`, `mktime`, `asctime`, `ctime`, `clock_t` and `CLOCKS_PER_SEC` missing |
 
-C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 32 core candidates, plus `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers are missing from libc16: `<assert.h>`, `<float.h>` and `<locale.h>`. `<math.h>` is provided only by libkitchen16.
+C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers are missing from libc16: `<assert.h>`, `<float.h>` and `<locale.h>`. `<math.h>` is provided only by libkitchen16.
 
 ## 3. Inventory by header
 
@@ -88,7 +88,7 @@ Evidence columns use the codes from §1. The "Notes / model" column records DOS 
 | `FLT_RADIX` `FLT_ROUNDS` | Missing | X | |
 | `FLT_`/`DBL_`/`LDBL_` `MANT_DIG` `DIG` `MIN_EXP` `MIN_10_EXP` `MAX_EXP` `MAX_10_EXP` `MAX` `EPSILON` `MIN` | Missing | X | wcc's `float` is IEEE binary32 and `double` and `long double` are binary64 (X: `sizeof (long double) == 8`). libkitchen16's `-fpc` helpers implement binary64 with round-to-nearest (its `docs/spec/fpc.md`). |
 
-This header is pure macros, with no code, no data and no link cost. It is one of the four headers that even a freestanding implementation must provide. Without it, `#include <float.h>` fails for every consumer, because `-x` hides Open Watcom's copy. Where it should live is open (Q2): libc16 can ship it at no cost, and its values describe the compiler, not a library. Its constants are a contract that libkitchen16 must also meet.
+This header is pure macros, with no code, no data and no link cost. It is one of the four headers that even a freestanding implementation must provide. Without it, `#include <float.h>` fails for every consumer, because `-x` hides Open Watcom's copy. **Decided (Q2):** libc16 ships it. It describes the compiler, costs nothing at run time, and does not imply that the core provides floating-point arithmetic, which still needs libkitchen16 and `-fpc` (§5.2). Its constants are a contract that libkitchen16 must also meet.
 
 ### 3.5 `<limits.h>` (5.2.4.2.1): Partial, defect
 
@@ -104,7 +104,14 @@ This header is pure macros, with no code, no data and no link cost. It is one of
 |---|---|---|---|
 | `struct lconv`, `LC_ALL` `LC_COLLATE` `LC_CTYPE` `LC_MONETARY` `LC_NUMERIC` `LC_TIME`, `NULL` | Missing | none | |
 | `setlocale` | Missing | none | C locale only: it accepts `"C"`, `""` (which is also `"C"` here) and a null pointer (a query), returns `"C"`, and rejects anything else with a null pointer. **Estimate:** under 60 bytes. |
-| `localeconv` | Missing | none | Returns a static `struct lconv` with `decimal_point` `"."`, the other strings `""`, and the `char` members `CHAR_MAX`. That makes it depend on the `CHAR_MAX` fix in §3.5. **Estimate:** about 10 bytes of code and 30–40 of data. |
+| `localeconv` | Missing | none | Returns a static `struct lconv` with `decimal_point` `"."`, the other strings `""`, and the `char` members `CHAR_MAX`. **Estimate:** about 10 bytes of code and 30–40 of data. Fixing `<limits.h>` is necessary but not sufficient (F2, §5.1): the bytes of a `struct lconv` built into the library mean 255 to a consumer built without `-j` and -1 to one built with it, and neither is 127. It needs an explicit design, below. |
+
+**`localeconv` and `char` signedness (F2).** The library is built once per model, without `-j`. A consumer may be built either way (GR-DOS uses `-j`; the others do not). So the `CHAR_MAX` stored in the `char` members must be chosen at the consumer's compile time, not the library's. The proposed design, to be settled in the ticket before the spec:
+
+- Two members, each with its own static `struct lconv`: one whose `char` members hold 255, and one whose `char` members hold 127. `<locale.h>` maps `localeconv` to one of them by `__CHAR_SIGNED__`, for example `#define localeconv __libc16_localeconv_s` under `-j`. One library build serves both kinds of consumer, and a program links only the member its own flags select.
+- Alternatives to rule out or prefer, with reasons recorded: a function that takes the consumer's `CHAR_MAX` as a hidden argument through a macro; or a single structure whose `char` members are stored as 127, which is wrong for unsigned consumers. The two-member design is the only one found so far that is right for both.
+- Tests: a program built with and without `-j`, in every model, checks every `char` member against its own `CHAR_MAX`, and checks the link map for the expected member.
+- No other library interface was found to depend on plain `char`'s signedness: the `<ctype.h>` functions take `int`, and the string functions compare as `unsigned char`. The ticket should repeat that check over the headers.
 
 Every library function already behaves as in the C locale (`docs/spec/ctype.md`, `format.md`, `time.md`), so C-locale-only `<locale.h>` declares what is already true. Full locales (code pages, NLS country information from INT 21h 38h, collation) are **K-planned** or unsupported (§8.3).
 
@@ -168,7 +175,7 @@ Functions:
 | Function | Status | Evidence | Notes |
 |---|---|---|---|
 | `remove` `rename` | Done | H L S T (`tests/files/rename`) | also in `<io.h>`; 94 and 284 bytes |
-| `tmpfile` | **Missing** | none | DOS has no delete-on-close. It needs a list of open temporary files that `fclose` and a termination-table entry remove. DOS 3.0's INT 21h 5Ah creates a unique file; under DOS 2.0, generate names and check whether each exists. Moderate cost. |
+| `tmpfile` | **Missing** | none | DOS has no delete-on-close, so the file must be removed by `fclose` and at exit. Ordinary `fclose` and `exit` users must not link name generation, tracking or deletion because `tmpfile` exists (F3); see §7.1. DOS 3.0's INT 21h 5Ah creates a unique file; under DOS 2.0, generate names and check whether each exists. Moderate cost. |
 | `tmpnam` | **Missing** | none | Generates `TMP_MAX` (at least 25) distinct names, perhaps in `TMP` or `TEMP`. **Estimate:** 100–200 bytes. |
 | `fclose` `fflush` `fopen` `setbuf` `setvbuf` | Done | H L S T (`tests/stdio`, `tests/stdbuf`) | Every stream starts unbuffered, `stdout` included, which 7.9.3 allows; `setvbuf` may be called at any time (an extension) |
 | `freopen` | **Missing** | none | Mainly used to redirect the standard streams. It can reuse `fopen`'s mode parsing; `stdin`, `stdout` and `stderr` are separate members, not slots in the `fopen` table. **Estimate:** 150–250 bytes, measure. |
@@ -176,7 +183,7 @@ Functions:
 | `fscanf` `scanf` `sscanf` | **K-planned** | none | libkitchen16's DESIGN lists `sscanf` as later work (for Tcl16) |
 | `fgetc` `fgets` `fputc` `fputs` `getc` `putc` `putchar` `ungetc` | Done | H L S T | `getc`, `putc` and `putchar` are both functions and macros |
 | `getchar` | **Missing** | none | Should be a macro over `fgetc(stdin)` plus a function member, like `putchar` (18 bytes small). |
-| `gets` | **Missing** | none | Required by C90; removed in C11 because it cannot be used safely. **Estimate:** under 80 bytes. Provide or exclude deliberately (Q5). |
+| `gets` | **Unsupported** | none | **Decided (Q5):** deliberately excluded. Its interface cannot express the destination's capacity, so no call is safe (C11 removed it). Not a 1.00 gap; `fgets` is the replacement. |
 | `puts` | **Missing** | none | `fputs` to `stdout` plus `'\n'`. **Estimate:** about 40 bytes. Widely used, and a common replacement for `printf("%s\n")` when consumers drop `printf`. |
 | `fread` `fwrite` | Done | H L S T | |
 | `fgetpos` `fsetpos` | **Missing** | none | Over `ftell` and `fseek` with `fpos_t` = `long`. **Estimate:** 20–40 bytes each. |
@@ -211,7 +218,7 @@ Functions:
 | `bsearch` | **Missing** | none | The callback is `__cdecl` (decision 2, which already names it). **Estimate:** 60–90 bytes; `qsort` is 222. |
 | `qsort` | Done | H L S T | not stable; guaranteed *n* log *n* |
 | `abs` `labs` | **Missing** | none | **Estimate:** 10 and 20 bytes |
-| `div` `ldiv` | **Missing** | none | They return structures. For `__cdecl` functions returning a 4-byte (`div_t`) or 8-byte (`ldiv_t`) struct, how wcc passes the result must be found by experiment before the spec, the same way `docs/ABI.md` found the other calls (Q6). `ldiv` uses `__I4D` (58 bytes). |
+| `div` `ldiv` | **Missing** | none | They return structures. For `__cdecl` functions returning a 4-byte (`div_t`) or 8-byte (`ldiv_t`) struct, how wcc passes the result must be found by experiment before the spec, in the small, compact and large models, the same way `docs/ABI.md` found the other calls (Q6, decided). The results go in `docs/ABI.md`, for every later function that returns a structure. `ldiv` uses `__I4D` (58 bytes). |
 | `mblen` `mbtowc` `wctomb` `mbstowcs` `wcstombs` | **Missing** | none | C locale, single byte: each byte is its own character and `wchar_t` holds its value. **Estimate:** 20–60 bytes each. Real multibyte encodings (DBCS code pages) are §8.3. |
 
 ### 3.14 `<string.h>` (7.11): Partial
@@ -232,26 +239,35 @@ Functions:
 |---|---|---|---|
 | `NULL` `size_t` `time_t` `struct tm` | Done | H S | `time_t` is `long` seconds since 1970 UTC, which covers 1901–2038. DOS dates run from 1980 to 2107, and `time` returns -1 after 2038-01-19 (`docs/spec/time.md`). |
 | `clock_t` `CLOCKS_PER_SEC` | **Missing** | none | with `clock` |
-| `clock` | **Missing** | none | DOS keeps no processor time. The usual DOS meaning is time since the program started, from the BIOS tick count (0040:006Ch, 18.2 ticks a second, wrapping at midnight) recorded by an init-table entry. 7.12.2.1 also allows `(clock_t)-1`. This is a design decision (Q7): `CLOCKS_PER_SEC` cannot be exactly 18.2 as an integer, and Microsoft C uses 1000 with `long`. |
+| `clock` | **Missing** | none | **Decided (Q7):** elapsed time since the program started, from the BIOS tick count, with `clock_t` `long` and `CLOCKS_PER_SEC` 1000, so about 55 ms granularity (Microsoft C's choice). The start is recorded by an init-table entry that only `clock` links. DOS keeps no processor time, so this is wall-clock time, not CPU time, and the spec must not claim otherwise. The design questions are below (F4). |
 | `difftime` | **K-planned** | none | It returns `double`, so it needs `-fpc` and the long-to-double helper. libc16 must not depend on libkitchen16, so it belongs there (§8). |
 | `mktime` | **Missing** | none | The calendar code it needs exists in `timecal` (987 bytes plus 24 of data, small; linked by `gmtime`) and `fromloc` (local time to `time_t`). It needs out-of-range normalisation and `tm_isdst` handling. **Estimate:** 200–400 bytes of new code plus `timecal`. The time-related core function consumers will miss most. |
 | `time` `gmtime` `localtime` | Done | H L S T (`tests/time`) | `localtime` follows `TZ` (`tzset`) |
 | `strftime` | Done | H L S T | every C90 conversion, C locale; 808 bytes plus 188 of data, small |
 | `asctime` `ctime` | **Missing** | none | `asctime`'s fixed format can be built from the day and month names `strftime` already has, without `printf`. `ctime(t)` is `asctime(localtime(t))`. **Estimate:** 150–250 bytes. Both share one static buffer with `localtime` only if the spec says so; libc16's `gmtime` and `localtime` do not share. |
 
+**`clock` design (F4).** To investigate and specify before implementing; document whatever cannot be avoided:
+
+- **Reading the count.** The count at 0040:006Ch is two words that INT 08h updates. Read it on the 8086 either with interrupts off (`pushf`/`cli`, two loads, `popf`) or by reading until two reads agree. Say which, and why it is safe in a program that has interrupts off itself.
+- **Midnight.** The count returns to 0 after 1,573,040 ticks (0x1800B0) and the BIOS sets the flag at 0040:0070h. INT 1Ah function 00h returns and *clears* that flag, which DOS needs in order to advance its date. So `clock` must read the memory directly and never call INT 1Ah 00h. It detects a wrap from a count lower than the one before.
+- **Multi-day runs.** One wrap between two calls can be detected from the count alone; more cannot. Either combine the count with the DOS date (INT 21h 2Ah) at start and at each call, or document that the result is wrong if no call is made for more than a day. Measure the cost of the date call.
+- **Overflow.** In milliseconds a `long` lasts 2³¹ ms, about 24.8 days. Beyond that, `clock` returns `(clock_t)-1`, which 7.12.2.1 permits when the time is not representable. A tick is 65,536 / 1,193,182 s, about 54.9254 ms. The spec must give the exact conversion and its rounding, and show that no intermediate overflows 32 bits at any count up to the `long` limit; a plain ticks × 54,925 (then ÷ 1,000) overflows an unsigned 32-bit value after 78,197 ticks, about 72 minutes. One approach: split the count into whole days and the ticks within a day, convert each part separately with the 32-bit helpers (`__U4M`, `__U4D`), and add the results.
+- **Child processes.** Time spent in a child run by `system`, `libc16_systeme` or `spawn*` is included, because it is elapsed time. Document it.
+- **Selective linking.** The init-table entry and its saved start are in `clock`'s member or one only it links (§7.1).
+
 ## 4. Models, DOS versions and the 8086
 
 - **Headers.** One set of headers for the small, compact and large models; any other model is a compile error (`<_libc16.h>`). Every C90 type above has the same size in all three except pointers (`va_list`, `NULL`, the `FILE *`s): data pointers are 2 bytes in small and 4 in compact and large. Code pointers (`atexit`, `signal`, `qsort` callbacks) are 2 bytes in small and compact and 4 in large.
 - **Members.** Each member is built for all three models from the same source. Every test runs in all three. The far-data members are 10–40% larger (for example `fread` is 261 bytes small and 324 large, and `malloc` 386 and 670). §3 gives small-model sizes unless a difference matters.
 - **Heap.** It differs by model (§3.13). That affects `tmpfile`, `freopen` and `strdup`-like additions only through `malloc`. None of the missing C90 functions needs the heap, except `tmpfile` if it keeps its list there (it need not).
-- **DOS version.** The core startup and every C90 function provided need DOS 2.0. Among the candidates only `tmpfile`/`tmpnam` could want a later DOS: INT 21h 5Ah, unique file, and 5Bh, create new, are DOS 3.0. A DOS 2.0 fallback must be specified, or the functions must document DOS 3.0.
+- **DOS version.** The core startup and every C90 function provided need DOS 2.0. Among the candidates only `tmpfile`/`tmpnam` could want a later DOS (and `clock` reads BIOS data, which is present on every PC-compatible): INT 21h 5Ah, unique file, and 5Bh, create new, are DOS 3.0. A DOS 2.0 fallback must be specified, or the functions must document DOS 3.0.
 - **8086.** `scripts/check-8086` scans every member and test object. None of the candidates needs more than 8086 instructions.
 
 ## 5. Compiler-provided facilities
 
 ### 5.1 `char` signedness
 
-wcc's plain `char` is unsigned by default and signed with `-j` (X). The headers have no other dependency on it (`docs/ABI.md`), apart from the `<limits.h>` defect in §3.5. `localeconv`'s `CHAR_MAX` fields (§3.6) will depend on the fix.
+wcc's plain `char` is unsigned by default and signed with `-j` (X). The headers have no other dependency on it (`docs/ABI.md`), apart from the `<limits.h>` defect in §3.5. Fixing `<limits.h>` is not enough for `localeconv`: a structure built into the library has one byte value whatever the consumer's flags, so §3.6 proposes a member for each signedness, selected in the header (F2).
 
 ### 5.2 Floating point
 
@@ -283,7 +299,7 @@ These are kept separate from the C90 inventory. They are already in the headers,
 | Microsoft C / DOS | `stricmp`, `strnicmp`, `strlwr`, `strupr`, `_fmemcpy`, `_fullpath`, `_MAX_PATH`, `_doserrno`, `tzset`, `timezone`, `daylight`, `tzname`, `chsize`, `filelength`, `setmode`, the `spawn*` family, `<dos.h>` (`int86`…`bdos`, `_dos_*`, `_harderr`, `MK_FP`, `_psp`), `<conio.h>` (`kbhit`, `getch`, `putch`) |
 | libc16 | `libc16_ltoa`, `libc16_ultoa`, `libc16_glob`, `libc16_globfree`, `libc16_systeme` |
 
-**Namespace.** The standard headers also declare names that a strictly conforming C90 program may define itself: `fdopen` (`<stdio.h>`); `tzset`, `timezone`, `daylight` and `tzname` (`<time.h>`); `NSIG` (`<signal.h>`). Names such as `strdup` and `isascii` are in reserved families (7.13), and underscore names are reserved, so those are allowed. No program has hit a clash yet. Hiding the unreserved names behind a feature macro would break existing consumers, so the recommendation is to **document, not change** (Q8).
+**Namespace.** The standard headers also declare names that a strictly conforming C90 program may define itself: `fdopen` (`<stdio.h>`); `tzset`, `timezone`, `daylight` and `tzname` (`<time.h>`); `NSIG` (`<signal.h>`). Names such as `strdup` and `isascii` are in reserved families (7.13), and underscore names are reserved, so those are allowed. No program has hit a clash yet. **Decided (Q8):** this behaviour is documented, here and in the specs, and not changed. No existing name is hidden behind a new feature macro, since that would break consumers.
 
 **Candidate additions from #47, audited first:**
 
@@ -308,16 +324,20 @@ Every C90 function provided is its own member (`rand` and `srand` share their st
 - `perror` links `strerror` and its 274-byte table. `assert` links `abort`. Neither should link `fputs` or the stream engine: writing to handle 2 directly (as `abort` does) keeps `FILE` out of programs that never use streams.
 - `getchar`, `puts`, `rewind` and `fgetpos`/`fsetpos` link only the stream members they call through.
 - `mktime` links `timecal` and the time zone members (`tzset`, 640 bytes plus `getenv`), as `localtime` does. `asctime` should not link `strftime` (808 bytes) just for names: share the two name tables in a member of their own if both need them, and measure.
-- `tmpfile` must register its cleanup through the termination table (`docs/spec/startup.md`), not through `exit`, so that programs without it are unchanged.
-- `clock`, if it measures from program start, needs an init-table entry, which is linked only by `clock`.
+- **`tmpfile` (F3).** Programs that call `fclose` or `exit` but not `tmpfile` must not link name generation, tracking or deletion.
+  - **Exit.** Cleanup at exit is an entry in the termination table (`docs/spec/startup.md`), contributed by `tmpfile`'s member. `exit` itself does not change.
+  - **`fclose`.** `fclose` must delete the file when the stream is closed. The existing model is the buffering hook: `fclose` calls `__libc16_bufctl` only through a pointer that `setvbuf` links (`crt/bufhook.c`, `crt/stdio16.h`). `tmpfile` could set a similar pointer that `fclose` calls when it is not null, so that only `tmpfile` links the deletion code.
+  - **Marking temporary streams.** All eight bits of `FILE`'s `_flag` are in use. `FILE`'s layout is cross-library ABI (§8.4), so a new bit is not available. Instead `tmpfile` keeps its own table, for example of names indexed by stream slot, and the hook looks the stream up in it.
+  - **Cost and checks.** The pointer test adds a few bytes to `fclose` for every program, plus the pointer's data. Measure that in every model and record it as unavoidable common overhead, or find a design without it. `tests/check-selective` and a link-map check must show that `fclose`-only and `exit`-only programs link none of `tmpfile`'s members.
+- `clock` measures from program start (Q7), so it needs an init-table entry. Only `clock` may link that entry; a program that does not call `clock` must be unchanged (check-selective).
 - `setlocale`/`localeconv` link nothing.
 
 Recorded measurements for each new member should be the ones `docs/CONSUMERS.md` already uses: code bytes per model from `wdis`, and what else it links.
 
 ### 7.2 libkitchen16 measurements to take
 
-- **Integer-only `printf`.** libkitchen16's size table measures `printf("%g")` (5,358 bytes small). It does not show whether a program that only formats integers and strings links the floating-point conversion and the `fpc` core. This is the main question for "core-only consumers should not accidentally link expensive formatting engines" (#47), and it is **unknown**. If it does, an integer-only formatter (in either library) becomes a candidate.
-- **`sscanf`'s cost**, before it is placed: an integer-only `%d %s %c %[` scanner could be core-sized, while `%e %f %g` needs `strtod` (2,364 bytes plus 704 DGROUP).
+- **Integer-only `printf`.** libkitchen16's size table measures `printf("%g")` (5,358 bytes small). It does not show whether a program that only formats integers and strings links the floating-point conversion and the `fpc` core. That is **unknown**. The measurement is still worth taking, to optimise libkitchen16, but whatever it shows, the standard formatter stays in libkitchen16 (decided, §8.4): libc16 does not get a competing reduced `printf`. The core's explicit conversion helpers, `libc16_ltoa` and `libc16_ultoa`, remain the small alternative.
+- **`sscanf`'s cost**, for libkitchen16's own optimisation: what an integer-only use (`%d %s %c %[`) links, compared with `%e %f %g`, which need `strtod` (2,364 bytes plus 704 DGROUP). The whole `scanf` family belongs in libkitchen16 whatever the result.
 
 ### 7.3 Test gaps in what exists
 
@@ -334,11 +354,11 @@ Recorded measurements for each new member should be the ones `docs/CONSUMERS.md`
 
 Each is under about 300 bytes on its own, needs no FP and links no heap:
 
-- headers only: `<float.h>` (Q2), `<assert.h>`, `<locale.h>` (C locale), `MB_CUR_MAX`, `div_t`/`ldiv_t`, `wchar_t` in `<stdlib.h>`, `fpos_t`, `L_tmpnam`, `TMP_MAX`, `clock_t`, `CLOCKS_PER_SEC`;
+- headers only: `<float.h>` (decided: libc16, Q2), `<assert.h>`, `<locale.h>` (C locale), `MB_CUR_MAX`, `div_t`/`ldiv_t`, `wchar_t` in `<stdlib.h>`, `fpos_t`, `L_tmpnam`, `TMP_MAX`, `clock_t`, `CLOCKS_PER_SEC`;
 - `<stdlib.h>`: `abs`, `labs`, `div`, `ldiv`, `atol`, `bsearch`, the five C-locale multibyte functions;
 - `<string.h>`: `strspn`, `strtok`, `strcoll`, `strxfrm`;
-- `<stdio.h>`: `getchar`, `puts`, `rewind`, `fgetpos`, `fsetpos`, `perror`, `gets` (Q5);
-- `<time.h>`: `mktime`, `asctime`, `ctime`, `clock` (Q7);
+- `<stdio.h>`: `getchar`, `puts`, `rewind`, `fgetpos`, `fsetpos`, `perror` (`gets` is excluded, Q5);
+- `<time.h>`: `mktime`, `asctime`, `ctime`, `clock` (as decided in Q7, after the F4 design);
 - `<locale.h>`: `setlocale`, `localeconv`.
 
 ### 8.2 Moderate, still core
@@ -353,8 +373,8 @@ These need design but no FP: `freopen`, `tmpnam`, `tmpfile`.
 | FP text conversion (`strtod`, `atof`, `%e %f %g`) | K (done) | 2,364 (`strtod`), 4,814 (`snprintf("%g")`) |
 | `<math.h>` | K (done) | 1,432 (`sqrt`) to 11,480 (`pow`) |
 | `difftime` | K-planned | returns `double` |
-| formatted output | K (done) | Integer-only cost unknown (§7.2) |
-| formatted input (`scanf` family) | K-planned | `sscanf` is libkitchen16's next item; an integer-only core `sscanf` is a borderline case for measurement |
+| formatted output | K (done) | All of it, integer-only uses included, whatever it costs (decided); measurements only guide libkitchen16 (§7.2) |
+| formatted input (`scanf` family) | K-planned | All of it, integer-only uses included (decided). `sscanf` is libkitchen16's next item. |
 | full locales, code pages, collation, DBCS multibyte | unsupported for 1.00 | DOS's country information is partial before DOS 3.3 (INT 21h 38h; 65h, extended information, is 3.3); a locale needs tables per code page |
 | wide-character I/O (`<wchar.h>`, `<wctype.h>`) | out of scope | Amendment 1 (1995), not C90 |
 | 8087 / `-fpi` emulator | unsupported | #47: no 8087 requirement; `-fpc` is the FP ABI |
@@ -369,48 +389,60 @@ These need design but no FP: `freopen`, `tmpnam`, `tmpfile`.
    - **No link dependency.** This is a header-level opt-in only. libc16's library still references nothing of libkitchen16's. Defining the macro without libkitchen16's `include/` on the path fails to compile, visibly, because `-x` hides every other header.
    - **Testing.** libc16's tests need a stub of the two part headers, so that the opt-in is tested without fetching libkitchen16. libkitchen16's own tests should include only standard headers with the macro defined.
 4. A function whose cheapest implementation needs no FP stays in libc16 even if it is "formatting-like" (`asctime`, `perror`, `assert`), provided it does not link the stream engine.
+5. **All standard formatted input and output is libkitchen16's** (decided): the `printf` and `scanf` families, integer-only uses included, whatever their measured size. libc16 does not provide a competing reduced standard formatter or scanner. Explicit conversion helpers with the `libc16_` prefix (`libc16_ltoa`, `libc16_ultoa`) remain appropriate in the core.
 
 ## 9. Recommended tickets, in order
 
-Each one is small, has its own spec and tests in every model, records member sizes per model, and keeps `tests/check-selective` passing. Spec first, as decision 6 requires.
+The sequence is approved. Each one is small, has its own spec and tests in every model, records member sizes per model, and keeps `tests/check-selective` passing. Spec first, as decision 6 requires.
 
 | # | Ticket | Kind | Why first |
 |---|---|---|---|
-| 1 | `<limits.h>`: `CHAR_MIN`/`CHAR_MAX` from `__CHAR_SIGNED__`; check tests for `<limits.h>`/`<stddef.h>` with and without `-j` | defect | wrong values today; blocks `localeconv` |
-| 2 | `<float.h>` (placement per Q2) and `<assert.h>` | headers | required (freestanding) or cheap and common |
+| 1 | `<limits.h>`: `CHAR_MIN`/`CHAR_MAX` from `__CHAR_SIGNED__`; check tests for `<limits.h>`/`<stddef.h>` with and without `-j`; repeat the check that no other header depends on plain `char`'s signedness | defect | wrong values today; needed by `localeconv` |
+| 2 | `<float.h>` in libc16 (Q2) and `<assert.h>` | headers | required (freestanding) or cheap and common |
 | 3 | `<stdarg.h>` consumer-convention test; name `FILE`, `va_list` and `errno` as cross-library ABI in `docs/ABI.md` | test, doc | protects libkitchen16 |
 | 4 | `puts`, `getchar`, `rewind`, `perror` | stdio | most used by consumers that dropped `printf` |
-| 5 | `abs`, `labs`, `div`, `ldiv`, `div_t`, `ldiv_t`, `atol`, `bsearch` (after the struct-return experiment, Q6) | stdlib | tiny |
+| 5 | Structure-return experiments in all three models, recorded in `docs/ABI.md` (Q6); then `abs`, `labs`, `div`, `ldiv`, `div_t`, `ldiv_t`, `atol`, `bsearch` | stdlib, ABI | tiny |
 | 6 | `strspn`, `strtok`, `strcoll`, `strxfrm` | string | tiny |
 | 7 | `mktime`, `asctime`, `ctime` | time | `mktime` is the gap ports hit most |
-| 8 | `fgetpos`, `fsetpos`, `fpos_t`, `gets` (per Q5) | stdio | completes the unformatted set |
-| 9 | `<locale.h>` C locale; `wchar_t`, `MB_CUR_MAX` and the five multibyte functions in `<stdlib.h>` | locale | depends on ticket 1 |
-| 10 | `clock`, `clock_t`, `CLOCKS_PER_SEC` (per Q7) | time | needs a decision |
+| 8 | `fgetpos`, `fsetpos`, `fpos_t`; record `gets` as unsupported in `docs/spec/stdio.md` (Q5) | stdio | completes the unformatted set |
+| 9 | `<locale.h>` C locale, with `localeconv`'s design for both signednesses and its tests with and without `-j` in every model (F2); `wchar_t`, `MB_CUR_MAX` and the five multibyte functions in `<stdlib.h>` | locale | depends on ticket 1 |
+| 10 | `clock`, `clock_t`, `CLOCKS_PER_SEC` 1000 (Q7), after the F4 investigation: tick reads, midnight, multi-day runs, overflow, child processes | time | design first |
 | 11 | `freopen` | stdio | moderate |
-| 12 | `tmpnam`, `tmpfile`, `L_tmpnam`, `TMP_MAX` (DOS 2.0 fallback) | stdio | moderate; termination-table cleanup |
+| 12 | `tmpnam`, `tmpfile`, `L_tmpnam`, `TMP_MAX` (DOS 2.0 fallback); cleanup through a hook and the termination table, so `fclose` and `exit` users link none of it, with the common overhead measured (F3) | stdio | moderate |
 | 13 | `<stdio.h>` and `<stdlib.h>`: include libkitchen16's parts under `LIBC16_KITCHEN16` (§8.4), tested with stub parts | headers | with K3, so that the names agree |
-| K1 | libkitchen16: measure integer-only `printf`; `difftime`; `sscanf` (then `fscanf`/`scanf`) | optional | separate repository |
+| K1 | libkitchen16: `difftime`; `sscanf`, then `fscanf`/`scanf`; measure integer-only `printf` and `sscanf` to optimise the library (not to move them) | optional | separate repository; does not block core 1.00 |
 | K2 | libkitchen16: `%n` and `%p` in the `printf` family (`%p` as `SSSS:OOOO` with far data and `OOOO` in small is a proposal; specify it) | optional | completes 7.9.6.1 |
 | K3 | libkitchen16: split `<kitchen16.h>` into per-standard-header parts. `<kitchen16.h>` is not renamed and still works as today, including the parts or repeating them; a test includes it alone, and with the parts | optional | needed by ticket 13 |
 | P1 | after the C90 core: `<stdint.h>`, `<stdbool.h>`, `strnlen`, `strcasecmp`/`strncasecmp`, `getopt` | post-C90 | separate from C90 |
 
-### 9.1 Proposed acceptance criteria for core 1.00
+### 9.1 Acceptance criteria for core 1.00
 
-1. Every C90 header exists in the libc16 release tree, except `<math.h>`, which libkitchen16 provides (or as Q2 decides). With `LIBC16_KITCHEN16`, `<stdio.h>` and `<stdlib.h>` declare every C90 function in them that libkitchen16 provides.
-2. Every C90 interface in §3 is **Done** in libc16, **K** in a released libkitchen16, or listed as **Unsupported** with its reason in this document. Nothing remains **Missing** or **K-planned** without an issue number.
+1. Every C90 header exists in the libc16 release tree, `<float.h>` included (Q2), except `<math.h>`, which libkitchen16 provides. With `LIBC16_KITCHEN16`, `<stdio.h>` and `<stdlib.h>` declare every C90 function in them that libkitchen16 provides.
+2. Every agreed core interface in §3 is **Done** in libc16, or listed as **Unsupported** with its reason in this document (as `gets` is). None remains **Missing**. Interfaces assigned to libkitchen16 are **K** in a released libkitchen16, or **K-planned** with a tracked libkitchen16 issue. Unfinished libkitchen16 work (`difftime`, the `scanf` family, `%n`/`%p`) does **not** block core 1.00 (F1).
 3. Every core interface has a spec, a test run in all three models, and sizes per model recorded in `docs/CONSUMERS.md` or the spec. `tests/check-selective` and `check-8086` pass.
 4. The defect in §3.5 is fixed and its check is in `make test`.
-5. Every existing consumer pinned in `docs/CONSUMERS.md` builds, unchanged or with documented changes, against 1.00, with no size change except from functions it newly calls.
+5. Every existing consumer pinned in `docs/CONSUMERS.md` builds against 1.00, unchanged or with documented changes. Adding members that a program does not use never changes its size (`tests/check-selective`). Changes to members it does use may change its size. Each such change is measured and explained per consumer and model, and a significant regression needs the maintainer's approval (F5).
 6. `docs/ABI.md` names the interfaces libkitchen16 depends on and the 1.00 policy for changing them.
 7. This matrix is updated to 1.00 and shipped in the release's `docs/` (it is not staged yet: `Makefile` `DOCS`).
 
-## 10. Questions for the maintainer
+## 10. Decisions
 
 - **Q1. Decided:** the optional library is `gr-dos/libkitchen16`. #47's list should be updated, because libkitchen16 already has the `printf` family, `strtod`/`atof` and `<math.h>`.
-- **Q2.** Should `<float.h>` ship with libc16 (no code; required even for freestanding) or with libkitchen16 (with the FP it describes)? Recommendation: **libc16**, because it describes the compiler and costs nothing.
+- **Q2. Decided:** `<float.h>` ships in libc16. It describes the compiler, costs nothing at run time, and does not imply that the core provides floating-point arithmetic.
 - **Q3. Decided:** the declarations stay in libkitchen16's header, split if necessary. `<stdio.h>` and `<stdlib.h>` include them when the program defines an opt-in macro (§8.4; tickets 13 and K3). The macro is `LIBC16_KITCHEN16`. `<kitchen16.h>` keeps its name and its current behaviour.
 - **Q4. Decided:** `%n` and `%p` are to be added to libkitchen16 (ticket K2).
-- **Q5.** Should `gets` be provided for C90 completeness (with a warning in the spec) or excluded deliberately? Recommendation: **provide**; it is small and only linked when called.
-- **Q6.** Before `div`/`ldiv`: run the struct-return experiment for `__cdecl` functions in each model.
-- **Q7.** `clock`: time since start from BIOS ticks with `CLOCKS_PER_SEC` 1000 (Microsoft's choice; the granularity is about 55 ms), or `(clock_t)-1`? Recommendation: **ticks since start**, with an init-table entry that is linked only by `clock`.
-- **Q8.** Should the unreserved extension names in the standard headers (§6) be documented as they are, or hidden behind a feature macro? Recommendation: **document**, because hiding them breaks consumers.
+- **Q5. Decided:** `gets` is deliberately excluded and documented as unsupported, because its interface cannot express the destination's capacity. It is not a core 1.00 gap.
+- **Q6. Decided:** before `div` and `ldiv`, run structure-return experiments in the small, compact and large models, and record the results in `docs/ABI.md` for future structure-returning interfaces.
+- **Q7. Decided:** `clock` is elapsed time since program start from BIOS ticks, with `CLOCKS_PER_SEC` 1000 and about 55 ms granularity, subject to the F4 investigation (§3.15). Its initialisation is linked only by `clock`.
+- **Q8. Decided:** the current extension names are documented as they are (§6). None is hidden behind a new feature macro, and no consumer is broken.
+- **Formatting. Decided:** all standard formatted input and output, integer-only variants included, is libkitchen16's whatever its measured size (§8.4, rule 5). The `libc16_` conversion helpers stay in the core.
+
+### Review findings incorporated (PR #49)
+
+| Finding | Where |
+|---|---|
+| F1: core 1.00 is independent of libkitchen16's completion | §9.1, criterion 2; ticket K1 |
+| F2: `localeconv` across plain `char` signedness | §3.6, §5.1; tickets 1 and 9 |
+| F3: selective linking of `tmpfile`'s cleanup | §3.12, §7.1; ticket 12 |
+| F4: `clock`'s rollover and elapsed-time semantics | §3.15; ticket 10 |
+| F5: a realistic consumer size criterion | §9.1, criterion 5 |
