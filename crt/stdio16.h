@@ -62,6 +62,25 @@ extern int (*__libc16_bufctl)(FILE *fp, int how);
 int __libc16_bufset(FILE *fp, char *buf, int mode, unsigned size,
                     void (__cdecl *release)(void *));
 
+/* Temporary files (docs/spec/stdio.md, "Temporary files").
+ *
+ * crt/tmpnam.c: __libc16_tmpname stores the name numbered n (1 to TMP_MAX)
+ * in buf; __libc16_tmpnext stores the next name that does not exist and
+ * returns its number, or 0 with errno EEXIST if every name exists.
+ *
+ * crt/tmphook.c: the removal fclose and freopen call after closing a
+ * stream, null until tmpfile sets it.
+ *
+ * crt/tmpexit.asm, linked only by tmpfile: the name number of each
+ * temporary stream by its slot in the table (0 for none), and a
+ * termination routine that calls __libc16_tmpdone (crt/tmpfile.c), which
+ * closes each with fclose. */
+void __libc16_tmpname(char *buf, unsigned n);
+unsigned __libc16_tmpnext(char *buf);
+extern void (*__libc16_tmpdel)(FILE *fp);
+extern unsigned __libc16_tmps[STREAMS];
+void __libc16_tmpdone(void);
+
 /* Set by crt/bufexit.asm once the termination table has flushed the
  * streams: no stream gets a buffer after that. */
 extern unsigned char __libc16_bufdone;

@@ -14,3 +14,7 @@ perror 0 perror
 perrchk 0 perrchk
 fpos 0 fpos
 freopen 0 freopen
+tmpnam  0 tmpnam
+tmpfile 0 tmpfile
+tmpexit 0 tmpexit
+tmpchk  0 tmpchk
