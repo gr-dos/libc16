@@ -66,6 +66,7 @@ libc16's own source is MIT (`LICENSE`). Licensing is a release gate (DESIGN.md �
 | `glob`, `globfree` | `crt/glob.c`, `crt/globfree.c` | `docs/spec/glob.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "Wildcard expansion" |
 | `bufio`, changed: aligned binary writes | `crt/bufio.c` | `docs/spec/stdio.md` | Claude (Opus 5.5), one session for spec, tests and code; | Written from the spec; see "Aligned buffered writes" | approved by Graham Ollis, 2026-12-11 |
 | `systeme`, `envblock`; changes to `system` and `spawnx` | `crt/systeme.c`, `crt/envblock.c`, `crt/system.c`, `crt/spawnx.c` | `docs/spec/process.md` | Specs and tests: Claude (Opus 5.5), design session. Code: Claude (Opus 5.5), separate session. | Written from the spec; see "`libc16_systeme`" | approved by Graham Ollis, 2026-12-11 |
+| `assert`; `<float.h>` and `<assert.h>` | `crt/assert.c`, `include/assert.h`, `include/float.h` | `docs/spec/assert.md`, `docs/spec/float.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "`<float.h>` and `<assert.h>`" |
 
 ### Strings, I/O, streams, the DOS interface, character classes, time and files
 
@@ -219,6 +220,10 @@ No Open Watcom runtime source or header was read and none of its libraries was d
 ### The code reserve
 
 The startup's code reserve (0.12, #27) moves `sigtab`'s 2-byte `BEGCODE` segment, which the 0.11 implementation session wrote, into `cstart`, for every small and compact program. The design session wrote the "Null function pointer" section of `docs/spec/startup.md`, the matching changes to `docs/spec/signal.md` and `docs/ABI.md`, `tests/startup/code0.c` and the code checks in `tests/startup/check-null`, committed before any code. A separate implementation session, in a copy of the repository without git history and told to read nothing outside it, added the segment to `crt/cstart.asm` and removed it from `crt/sigtab.asm`. It found by its own links that `option eliminate` dropped an unreferenced reserve, so `LIBC16_NULL`'s word is now the reserve's offset, which is 0, keeping it linked at no cost. It changed no spec or test. No Open Watcom runtime source or header was read and none of its libraries was disassembled.
+
+### `<float.h>` and `<assert.h>`
+
+`<float.h>` and `<assert.h>` (#51, `docs/C90-COVERAGE.md` §3.1 and §3.4) are ordinary library code, so decision 6 lets one session write the spec, the tests and the code, and one did, the specs and tests in one commit and the code in the next. Its sources: C89 5.2.4.2.2, 7.1.2 and 7.2; IEEE 754-1985 for the binary32 and binary64 formats and their limits; the Microsoft C 5.1 run-time library reference for the form of `assert`'s message; Ralf Brown's Interrupt List for INT 21h 40h; libc16's own specs (`abort`), members and tests; and its own experiments with `wcc` (the sizes of the floating types, and the bits of the constants it compiles). It read no Open Watcom header or runtime source or other C library's source, and disassembled no library but libc16's own objects, for their sizes.
 
 ### `CHAR_MIN` and `CHAR_MAX`
 
