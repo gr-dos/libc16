@@ -26,6 +26,7 @@ typedef unsigned size_t;
 #define _MAX_PATH 80
 
 void          __cdecl abort(void);
+int           __cdecl abs(int j);
 int           __cdecl atexit(void (__cdecl *func)(void));
 int           __cdecl atoi(const char *nptr);
 void *        __cdecl calloc(size_t n, size_t size);
@@ -33,6 +34,7 @@ void          __cdecl exit(int status);
 void          __cdecl free(void *p);
 char *        __cdecl _fullpath(char *buf, const char *path, size_t size);
 char *        __cdecl getenv(const char *name);
+long          __cdecl labs(long j);
 void *        __cdecl malloc(size_t size);
 void          __cdecl qsort(void *base, size_t nmemb, size_t size,
                             int (__cdecl *compar)(const void *, const void *));
