@@ -40,11 +40,11 @@ libc16's own source is MIT (`LICENSE`). Licensing is a release gate (DESIGN.md Â
 | `ltoa` | `crt/ltoa.c` | `docs/spec/format.md` | Claude (Opus 5.5), separate session; human review pending | Written from the spec |
 | `strtoul` | `crt/strtoul.c` | `docs/spec/format.md` | Claude (Opus 5.5), separate session; human review pending | Written from the spec |
 | `atoi` | `crt/atoi.c` | `docs/spec/format.md` | Claude (Opus 5.5), separate session; | Written from the spec | approved by Graham Ollis, 2026-12-11 |
-| `strftime` | `crt/strftime.c` | `docs/spec/time.md` | Claude (Opus 5.5), separate session; human review pending | Written from the spec |
+| `strftime` | `crt/strftime.c` | `docs/spec/time.md` | Claude (Opus 5.5), separate session | Written from the spec |  approved by Graham Ollis, 2026-12-11 |
 | `malloc` | `crt/malloc.c`, `crt/heap16.h` | `docs/spec/heap.md` | Claude (Opus 5.5), separate session; | Written from the spec | approved by Graham Ollis, 2026-12-11 |
 | `free` | `crt/free.c`, `crt/heap16.h` | `docs/spec/heap.md` | Claude (Opus 5.5), separate session; | Written from the spec | approved by Graham Ollis, 2026-12-11 |
 | `realloc` | `crt/realloc.c` | `docs/spec/heap.md` | Claude (Opus 5.5), separate session; | Written from the spec | approved by Graham Ollis, 2026-12-11 |
-| `calloc` | `crt/calloc.c` | `docs/spec/heap.md` | Claude (Opus 5.5), separate session; human review pending | Written from the spec |
+| `calloc` | `crt/calloc.c` | `docs/spec/heap.md` | Claude (Opus 5.5), separate session | Written from the spec | approved by Graham Ollis, 2026-12-11 |
 | `errno`, `memcmp`, `memcpy`, `memmove`, `memset`, `fmemcpy`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strdup`, `strerror`, `stricmp`, `strlen`, `strlwr`, `strncat`, `strncmp`, `strncpy`, `strnicmp`, `strpbrk`, `strrchr` | `crt/*.c` | `docs/spec/string.md` | Claude (Opus 5.5), design session; | Written from the spec | approved by Graham Ollis, 2026-12-11 |
 | `fdtab`, `doserr`, `open`, `close`, `read`, `write`, `lseek`, `filelen`, `chsize`, `access`, `setmode` | `crt/*.c`, `crt/io16.h` | `docs/spec/io.md` | Claude (Opus 5.5), design session; | Written from the spec | approved by Graham Ollis, 2026-12-11 |
 | `stdin`, `stdout`, `stderr`, `fopen`, `fclose`, `fflush`, `fgetc`, `fgets`, `fputc`, `fputs`, `fread`, `fwrite`, `ungetc`, `feof`, `ferror`, `getc`, `putc`, `putchar` | `crt/*.c`, `crt/stdio16.h` | `docs/spec/stdio.md` | Claude (Opus 5.5), design session; | Written from the spec | approved by Graham Ollis, 2026-12-11 |
@@ -65,7 +65,7 @@ libc16's own source is MIT (`LICENSE`). Licensing is a release gate (DESIGN.md Â
 | `memcpy`, `memmove`, `memset`, `fmemcpy`, rewritten in assembly | `crt/memcpy.asm`, `crt/memmove.asm`, `crt/memset.asm`, `crt/fmemcpy.asm` | `docs/spec/string.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "Word-at-a-time copies and fills" |
 | `glob`, `globfree` | `crt/glob.c`, `crt/globfree.c` | `docs/spec/glob.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "Wildcard expansion" |
 | `bufio`, changed: aligned binary writes | `crt/bufio.c` | `docs/spec/stdio.md` | Claude (Opus 5.5), one session for spec, tests and code; | Written from the spec; see "Aligned buffered writes" | approved by Graham Ollis, 2026-12-11 |
-| `systeme`, `envblock`; changes to `system` and `spawnx` | `crt/systeme.c`, `crt/envblock.c`, `crt/system.c`, `crt/spawnx.c` | `docs/spec/process.md` | Specs and tests: Claude (Opus 5.5), design session. Code: Claude (Opus 5.5), separate session. Human review pending | Written from the spec; see "`libc16_systeme`" |
+| `systeme`, `envblock`; changes to `system` and `spawnx` | `crt/systeme.c`, `crt/envblock.c`, `crt/system.c`, `crt/spawnx.c` | `docs/spec/process.md` | Specs and tests: Claude (Opus 5.5), design session. Code: Claude (Opus 5.5), separate session. | Written from the spec; see "`libc16_systeme`" | approved by Graham Ollis, 2026-12-11 |
 
 ### Strings, I/O, streams, the DOS interface, character classes, time and files
 
