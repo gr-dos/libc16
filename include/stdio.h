@@ -76,6 +76,7 @@ int    __cdecl getc(FILE *fp);
 int    __cdecl getchar(void);
 int    __cdecl putc(int c, FILE *fp);
 int    __cdecl putchar(int c);
+int    __cdecl puts(const char *s);
 int    __cdecl remove(const char *path);
 int    __cdecl rename(const char *oldname, const char *newname);
 void   __cdecl setbuf(FILE *fp, char *buf);
