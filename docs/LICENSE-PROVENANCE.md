@@ -65,6 +65,7 @@ libc16's own source is MIT (`LICENSE`). Licensing is a release gate (DESIGN.md Â
 | `memcpy`, `memmove`, `memset`, `fmemcpy`, rewritten in assembly | `crt/memcpy.asm`, `crt/memmove.asm`, `crt/memset.asm`, `crt/fmemcpy.asm` | `docs/spec/string.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "Word-at-a-time copies and fills" |
 | `glob`, `globfree` | `crt/glob.c`, `crt/globfree.c` | `docs/spec/glob.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "Wildcard expansion" |
 | `bufio`, changed: aligned binary writes | `crt/bufio.c` | `docs/spec/stdio.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "Aligned buffered writes" |
+| `systeme`, `envblock`; changes to `system` and `spawnx` | `crt/systeme.c`, `crt/envblock.c`, `crt/system.c`, `crt/spawnx.c` | `docs/spec/process.md` | Specs and tests: Claude (Opus 5.5), design session. Code: Claude (Opus 5.5), separate session. Human review pending | Written from the spec; see "`libc16_systeme`" |
 
 ### Strings, I/O, streams, the DOS interface, character classes, time and files
 
