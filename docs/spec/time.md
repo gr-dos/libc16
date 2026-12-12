@@ -1,16 +1,17 @@
 # Spec: time
 
 **Header:** `<time.h>`  
-**Members:** `tzset` (with `timezone`, `daylight` and `tzname`), `localtime`, `gmtime`, `time`, `strftime`, `mktime`, `asctime`, `ctime`, and the private conversions they and `docs/spec/files.md` share  
+**Members:** `tzset` (with `timezone`, `daylight` and `tzname`), `localtime`, `gmtime`, `time`, `strftime`, `mktime`, `asctime`, `ctime`, `clock` (with its private member `clockini`, the start time and an init-table entry), and the private conversions they and `docs/spec/files.md` share  
 **Tests:** `tests/time` (run by `tests/run-dos`, in every model)
 
 This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation. `strftime` is formatting code, so a separate session writes it (decision 6); the rest is ordinary library code.
 
 ## Sources
 
-- C89 7.12 (date and time): `time_t`, `struct tm`, `time` (7.12.2.4), `mktime` (7.12.2.3), `asctime` (7.12.3.1), `ctime` (7.12.3.2), `gmtime` (7.12.3.3), `localtime` (7.12.3.4), `strftime` (7.12.3.5), and the "C" locale's names of days and months.
+- C89 7.12 (date and time): `time_t`, `struct tm`, `clock` (7.12.2.1), `time` (7.12.2.4), `mktime` (7.12.2.3), `asctime` (7.12.3.1), `ctime` (7.12.3.2), `gmtime` (7.12.3.3), `localtime` (7.12.3.4), `strftime` (7.12.3.5), and the "C" locale's names of days and months.
 - INT 21h functions 2Ah (get date) and 2Ch (get time), and, in the tests only, 2Bh and 2Dh (set date and time): Ralf Brown's Interrupt List. The DOS clock is local time; 2Ah gives years 1980 to 2099.
 - Microsoft C 5.1 run-time library reference: `tzset`, `timezone`, `daylight`, `tzname` and the `TZ` variable.
+- The BIOS timer tick count at 0040:006Ch (a `long`, incremented by INT 08h about 18.2 times a second, which goes back to 0 after 1,573,040 = 1800B0h ticks and then sets the midnight flag at 0040:0070h), INT 1Ah function 00h (which returns *and clears* that flag), and the 8253 timer's input clock, 1,193,182 Hz divided by 65,536: Ralf Brown's Interrupt List and its memory map; IBM's PC Technical Reference for the BIOS data area.
 - The Gregorian calendar; DOS stores file times as local time (Ralf Brown's Interrupt List, INT 21h function 57h).
 
 ## Types
@@ -75,6 +76,20 @@ This is C89's own definition of `asctime`, which formats with `"%.3s %.3s%3d %.2
 
 C89 7.12.3.2: `asctime(localtime(t))`. So it uses, and overwrites, `localtime`'s result and `asctime`'s array; it links both, and so `tzset`.
 
+## `clock_t clock(void)`
+
+C89 7.12.2.1 asks for the processor time used by the program. DOS does not keep processor time, so libc16's `clock` returns the **elapsed (wall-clock) time since the program started**, in milliseconds (C90 coverage decision Q7). It is not processor time, and a program should not take it as such. `<time.h>` defines `clock_t` as `long` and `CLOCKS_PER_SEC` as 1000. The time comes from the BIOS tick count, so it advances in steps of about 55 ms.
+
+- **The start.** An entry in the init table (`docs/ABI.md`, "Init table") reads the tick count before `main`. That entry is in its own member, `clockini`, which only `clock` links: a program that does not call `clock` links neither and is unchanged (`tests/check-selective`). A program with its own entry point, which runs no init table (`docs/spec/startup.md`), must not call `clock`.
+- **Reading the count.** The count is the two words at 0040:006Ch, which INT 08h updates. `clock` reads both with interrupts disabled (`pushf`, `cli`, the two loads, `popf`), so it never sees one word from before a tick and the other from after it. `popf` restores the interrupt flag the caller had, so a caller that runs with interrupts disabled keeps them disabled. It reads the memory directly and **never calls INT 1Ah function 00h**, which would clear the midnight flag that DOS needs to advance its date.
+- **Midnight.** The count goes back to 0 after 1,573,040 ticks (one BIOS day, 86,399,853 ms: 147 ms short of 24 hours). `clock` keeps the count it last read; a count lower than that is taken as one wrap past midnight, and counted.
+- **Several days.** A count alone cannot show more than one wrap. So `clock` is correct only if it is called at least once in every BIOS day of the run; a program that runs for days and calls `clock` rarely gets a result short by a whole number of BIOS days. Setting the DOS or BIOS time while the program runs changes the count, and so `clock`'s result (setting it back is taken as a wrap). Combining the count with the DOS date (INT 21h 2Ah) would remove the first limitation, but it would need date arithmetic on every call, and DOS 2.x updates its date only when something reads the time; it is not done.
+- **The conversion.** With *T* the ticks since the start (the days counted, times 1,573,040, plus the count, less the count at the start), `clock` returns ⌊*T* × 65,536,000 / 1,193,182⌋: a tick is 65,536 / 1,193,182 s, about 54.9254 ms, and the result is rounded down. The product is computed in 64 bits, so it is exact: *T* is less than 2²⁶ wherever there is a result, and the product less than 2⁵². (In 32 bits, *T* × 54,925 alone would overflow after 78,197 ticks, about 72 minutes.)
+- **Overflow.** The result fits in a `long` up to *T* = 39,098,187 ticks (2,147,483,605 ms, about 24.86 days). Beyond that `clock` returns `(clock_t)-1`, C89's value for a time that is not available, from then on.
+- **Child processes.** Time spent in a child run by `system`, `libc16_systeme` or the `spawn` functions is included, since it is elapsed time.
+
+`clock` links `clockini` and the 64-bit multiply and divide helpers (`docs/spec/arith.md`), and nothing else.
+
 ## `size_t strftime(char *s, size_t max, const char *format, const struct tm *tm)`
 
 C89 7.12.3.5 in the "C" locale. Copies `format` to `s`, replacing each conversion with the text below and copying other characters unchanged, and null-terminates it. Returns the number of characters stored, not counting the terminator, if they and the terminator fit in `max` bytes; otherwise returns 0 and the contents of `s` are indeterminate.
@@ -111,6 +126,8 @@ The members used are those C89 lists for each conversion; values outside their n
 `tests/time` covers: `tzset` with `TZ` unset, `UTC0`, `EST5EDT`, `CET-1`, `NST3:30` and invalid values; `localtime` at 1970, the year 2000, a leap day, the end of a leap year, 2038-01-19 03:14:07 UTC, a negative `time_t`, and either side of both daylight saving transitions; `strftime` with every conversion on several dates, the exact `max` boundary (fits, and one byte short), an empty format, and `%Z` with and without a daylight zone.
 
 `tests/time/mktime` covers `mktime` with `TZ` unset and with `EST5EDT` (expected values computed on the host from the rules above): ordinary dates, every member out of range in both directions (`tm_sec` 60 and -1, `tm_mon` 12 and -1, `tm_mday` 0, 32 and -365, negative hours and minutes, and each member at 32767 and -32768), leap days, both ends of `time_t`'s range and one second past each (returning -1 and leaving `*tm` alone), 1969-12-31 23:59:59, and, under `EST5EDT`, `tm_isdst` positive, zero and negative in summer and winter, in the skipped hour and in the repeated hour; that `tm_wday` and `tm_yday` are ignored on input and set on output; and that `localtime`'s result is not changed. `tests/time/asctime` covers `asctime` on C89's example, 1970-01-01, every weekday and month, one-digit days, and out-of-range members up to `INT_MIN` and `INT_MAX` in every field (the string's exact text and length), and `ctime` with `TZ` unset and with `EST5EDT`.
+
+`tests/time/ticks` covers `clock`: `CLOCKS_PER_SEC` and `clock_t`; a result from 0 to a few hundred milliseconds at the start; that it never decreases and advances by 54 or 55 ms a tick over many ticks of the BIOS count; that the result is exactly ⌊*T* × 65,536,000 / 1,193,182⌋ for a *T* the test sets through the private state; the last value before overflow and `(clock_t)-1` after it; and midnight: it sets the DOS time (INT 21h 2Dh) to 23:59:59.50, waits for the BIOS count to wrap, and checks that `clock` went on increasing across it. It sets the date and time back at the end, as `tests/time/clock` does.
 
 `tests/time/gmtime` covers `gmtime` at 0, a leap day and the day after it, the last second of a leap year, -1, -86400, the most negative and most positive `long`, and a few other values (expected fields from the host's `gmtime`), run with `TZ` unset and with `EST5EDT`, which must give the same results. It checks that `gmtime` returns the same static object every time and that a call of `localtime` does not change it, nor `gmtime` `localtime`'s.
 
