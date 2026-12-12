@@ -48,6 +48,7 @@ int main(void)
     CHECK(slurp("F2.TXT", got, sizeof got) == 2 && strcmp(got, "x\n") == 0);
     CHECK(fgetc(fp) == EOF && ferror(fp));                  /* write only */
     CHECK(freopen("F1.TXT", "r", fp) == NULL && errno == EINVAL);
+    CHECK(fclose(fp) == 0);
 
     /* reading: from the start, indicators and pushed-back byte cleared */
     CHECK((fp = fopen("F1.TXT", "r")) != NULL);
