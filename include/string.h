@@ -36,6 +36,7 @@ int    __cdecl strnicmp(const char *s1, const char *s2, size_t n);
 char * __cdecl strpbrk(const char *s, const char *accept);
 char * __cdecl strrchr(const char *s, int c);
 size_t __cdecl strcspn(const char *s, const char *reject);
+size_t __cdecl strspn(const char *s, const char *accept);
 char * __cdecl strstr(const char *s, const char *find);
 char * __cdecl strupr(char *s);
 
