@@ -107,4 +107,10 @@ int    __cdecl ungetc(int c, FILE *fp);
 #define putc(c, fp) fputc(c, fp)
 #define putchar(c)  fputc(c, stdout)
 
+/* With LIBC16_KITCHEN16 defined, libkitchen16's part of this header
+ * (docs/ABI.md): its #include of this header is then a no-op. */
+#ifdef LIBC16_KITCHEN16
+#include <kitchen16/stdio.h>
+#endif
+
 #endif

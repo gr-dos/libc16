@@ -68,4 +68,10 @@ int           __cdecl system(const char *cmd);
 size_t        __cdecl wcstombs(char *s, const wchar_t *pwcs, size_t n);
 int           __cdecl wctomb(char *s, wchar_t wc);
 
+/* With LIBC16_KITCHEN16 defined, libkitchen16's part of this header
+ * (docs/ABI.md): its #include of this header is then a no-op. */
+#ifdef LIBC16_KITCHEN16
+#include <kitchen16/stdlib.h>
+#endif
+
 #endif
