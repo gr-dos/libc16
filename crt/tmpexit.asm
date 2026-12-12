@@ -1,8 +1,8 @@
 ; tmpexit - libc16 (docs/spec/stdio.md, "Temporary files"; docs/spec/startup.md,
 ; "Termination table")
 ;
-; tmpfile's table, the name number of each temporary stream by its slot in
-; the stream table (0 for none), and a termination routine that calls
+; tmpfile's table, the absolute path of each temporary stream's file by its
+; slot in the stream table (empty for none), and a termination routine that calls
 ; __libc16_tmpdone (crt/tmpfile.c), which closes each temporary stream
 ; still open, so that fclose removes its file. Only tmpfile references the
 ; table, so only a program that calls tmpfile links this member.
@@ -11,6 +11,7 @@
         include model.inc
 
 STREAMS equ     5               ; FOPEN_MAX - 3, as in crt/stdio16.h
+PATHMAX equ     80              ; FILENAME_MAX, <stdio.h>
 
 _TEXT   segment byte public 'CODE'
 _TEXT   ends
@@ -38,7 +39,7 @@ DGROUP  group   LIBC16_INIT_BEGIN, LIBC16_INIT, LIBC16_INIT_END, \
 
 _BSS    segment
         public  ___libc16_tmps
-___libc16_tmps  dw      STREAMS dup (?)
+___libc16_tmps  db      STREAMS * PATHMAX dup (?)
 _BSS    ends
 
 LIBC16_EXIT segment

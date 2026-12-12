@@ -71,14 +71,14 @@ int __libc16_bufset(FILE *fp, char *buf, int mode, unsigned size,
  * crt/tmphook.c: the removal fclose and freopen call after closing a
  * stream, null until tmpfile sets it.
  *
- * crt/tmpexit.asm, linked only by tmpfile: the name number of each
- * temporary stream by its slot in the table (0 for none), and a
+ * crt/tmpexit.asm, linked only by tmpfile: the absolute path of each
+ * temporary stream's file by its slot in the table (empty for none), and a
  * termination routine that calls __libc16_tmpdone (crt/tmpfile.c), which
  * closes each with fclose. */
 void __libc16_tmpname(char *buf, unsigned n);
 unsigned __libc16_tmpnext(char *buf);
 extern void (*__libc16_tmpdel)(FILE *fp);
-extern unsigned __libc16_tmps[STREAMS];
+extern char __libc16_tmps[STREAMS][FILENAME_MAX];
 void __libc16_tmpdone(void);
 
 /* Set by crt/bufexit.asm once the termination table has flushed the
