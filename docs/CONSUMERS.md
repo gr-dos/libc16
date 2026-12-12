@@ -247,6 +247,8 @@ A consumer gets libc16 from a release (DESIGN.md §3 and §9):
 - **The toolchain** is the Open Watcom snapshot the release was built with. `$(LIBC16_DIR)/tools/fetch-watcom build/tools` downloads it, checks its SHA-256 and prints the `WATCOM` directory. CI caches `build/tools` keyed on `scripts/fetch-libc16`.
 - **`LIBC16_URL`** makes `scripts/fetch-libc16` fetch the same archive from elsewhere, such as a mirror or a candidate build being tested. The pinned SHA-256 still applies.
 
+- **`-DLIBC16_KITCHEN16`**, for a program that also links gr-dos/libkitchen16 (`printf`, `scanf`, `strtod`, `atof`, `difftime`): with libkitchen16's `include` directory on the path after libc16's, `<stdio.h>`, `<stdlib.h>` and `<time.h>` then declare libkitchen16's functions too, and the program's `#include` lines need not change (`docs/ABI.md`, "The `LIBC16_KITCHEN16` opt-in"). Without libkitchen16's `include` directory the program fails to compile. The program still links libkitchen16's library of the same model itself, before libc16's.
+
 hello16's `Makefile` is the reference for these rules.
 
 **Updating a consumer** to a new libc16 is a deliberate change of its own: set `version` and `sha256` in `scripts/fetch-libc16` to the new release's values (the `.sha256` asset, also in the release notes), in the same commit, and run its tests and any assembly comparisons. Copy a newer `consumers/fetch-libc16` only when the script itself changes.
