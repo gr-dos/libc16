@@ -34,7 +34,7 @@ The headers are the same for every model. Including any of them with another mod
 
 `-ecc` (making `__cdecl` the default) is **not** supported: the startup calls `main_`.
 
-Other flags that keep the memory model and the register convention may be added, such as GR-DOS's `-os -zp1 -j -ei` for its Microsoft C 5.1 sources. Every structure in libc16's headers has the same layout at any `-zp` (`struct find_t` is packed explicitly; the others have no padding at any packing), and only `<limits.h>` depends on whether `char` is signed: plain `char` is unsigned unless the program is compiled with `-j`, which defines `__CHAR_SIGNED__`, and `CHAR_MIN` and `CHAR_MAX` follow it (0 and 255, or -128 and 127). `tests/check-abi` checks both. `struct find_t`'s `attrib` is a plain `char`, but DOS sets only bits 0 to 5, so its value is the same either way.
+Other flags that keep the memory model and the register convention may be added, such as GR-DOS's `-os -zp1 -j -ei` for its Microsoft C 5.1 sources. Every structure in libc16's headers has the same layout at any `-zp` (`struct find_t` is packed explicitly; the others have no padding at any packing), and only `<limits.h>` and `<locale.h>` depend on whether `char` is signed: plain `char` is unsigned unless the program is compiled with `-j`, which defines `__CHAR_SIGNED__`, and `CHAR_MIN` and `CHAR_MAX` follow it (0 and 255, or -128 and 127). `tests/check-abi` checks both. `localeconv`'s `char` members are `CHAR_MAX`, so under `-j` `<locale.h>` calls a second member whose structure holds 127 (`docs/spec/locale.md`; `tests/locale`, built both ways). `struct find_t`'s `attrib` is a plain `char`, but DOS sets only bits 0 to 5, so its value is the same either way.
 
 ## Memory models
 

@@ -1,14 +1,14 @@
 # Spec: sorting, searching, integer arithmetic, random numbers and abnormal termination
 
 **Header:** `<stdlib.h>`  
-**Members:** `qsort`, `bsearch`, `rand`, `srand`, `abort`, `abs`, `labs`, `div`, `ldiv`, in each of the small, compact and large libraries (decision 11)  
+**Members:** `qsort`, `bsearch`, `rand`, `srand`, `abort`, `abs`, `labs`, `div`, `ldiv`, `mblen`, `mbtowc`, `wctomb`, `mbstowcs`, `wcstombs`, in each of the small, compact and large libraries (decision 11)  
 **Tests:** `tests/stdlib` (run by `tests/run-dos`, in every model)
 
 This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation.
 
 ## Sources
 
-- C89 7.10.5.2 (`qsort`), 7.10.5.1 (`bsearch`), 7.10.6 (`abs`, `div`, `labs`, `ldiv`), 7.10.2.1 and 7.10.2.2 (`rand`, `srand`) and 7.10.4.1 (`abort`).
+- C89 7.10.5.2 (`qsort`), 7.10.5.1 (`bsearch`), 7.10.6 (`abs`, `div`, `labs`, `ldiv`), 7.10.7 and 7.10.8 (multibyte characters and strings), 7.10.2.1 and 7.10.2.2 (`rand`, `srand`) and 7.10.4.1 (`abort`).
 - The generator's multiplier and increment, 1664525 and 1013904223: the linear congruential generator modulo 2³² that *Numerical Recipes in C* (2nd ed., section 7.1, "An Even Quicker Generator") gives, after Knuth's *The Art of Computer Programming*, vol. 2, section 3.2.1, whose theorem A says it has the full period 2³².
 - gr-dos/perl16's `docs/M3-RUNTIME-AUDIT.md`, section 7.10, on why the high bits are returned.
 - The Microsoft C 5.1 run-time library reference, for what `abort` prints and its exit code.
@@ -52,6 +52,18 @@ The quotient is truncated toward zero and `quot * denom + rem == numer`, so `rem
 
 They return the structure as `wcc` returns every structure from a `__cdecl` function (`docs/ABI.md`, "Structure return values"): through a static object in `DGROUP`, 4 bytes for `div` and 8 for `ldiv`, whose offset is in `AX`. `ldiv` links `__I4D` (`docs/spec/arith.md`); `div` links nothing.
 
+## Multibyte characters
+
+libc16's only locale is `"C"` (`docs/spec/locale.md`), whose multibyte characters are single bytes: every byte from 0 to 255 is a character by itself, and the wide character for it is its value as an `unsigned char`. There are no shift states. `<stdlib.h>` defines `MB_CUR_MAX` as 1 (and `<limits.h>`'s `MB_LEN_MAX` is 1), and `wchar_t` as in `<stddef.h>`, `unsigned short`, under one guard so that either header may come first. Wide characters above 255 have no multibyte character.
+
+- **`int mblen(const char *s, size_t n)`:** with `s` a null pointer, 0 (no state-dependent encodings). Otherwise -1 if `n` is 0, 0 if `*s` is the null character, and 1 otherwise.
+- **`int mbtowc(wchar_t *pwc, const char *s, size_t n)`:** with `s` a null pointer, 0. Otherwise -1 if `n` is 0 (and `*pwc` is not changed); else stores `(unsigned char)*s` in `*pwc` if `pwc` is not a null pointer, and returns 0 if it is the null character and 1 otherwise.
+- **`int wctomb(char *s, wchar_t wc)`:** with `s` a null pointer, 0. Otherwise -1 if `wc` is above 255 (nothing stored); else stores `wc` in `*s` and returns 1.
+- **`size_t mbstowcs(wchar_t *pwcs, const char *s, size_t n)`:** converts the bytes of `s` to wide characters in `pwcs`, at most `n` of them, stopping after the null character, which is stored if there is room but not counted. Returns the number stored, not counting the null. It never fails.
+- **`size_t wcstombs(char *s, const wchar_t *pwcs, size_t n)`:** converts the wide characters of `pwcs` to bytes in `s`, at most `n` bytes, stopping after the null wide character, which is stored as a null byte if there is room but not counted. Returns the number of bytes stored, not counting the null; or `(size_t)-1` if it meets a wide character above 255, having stored the bytes before it.
+
+Each is its own member and links nothing.
+
 ## `int rand(void)`, `void srand(unsigned seed)`
 
 C89 7.10.2: `rand` returns a pseudo-random `int` from 0 to `RAND_MAX`, which `<stdlib.h>` defines as 32767, and `srand` starts a new sequence; the same seed gives the same sequence. Before any call of `srand` the sequence is that of `srand(1)`.
@@ -78,7 +90,7 @@ First, if a `SIGABRT` handler is set, `abort` resets the disposition to `SIG_DFL
 
 - Both are `__cdecl` (`docs/ABI.md`). 8086 instructions only.
 - `qsort` and `bsearch` link no other member: in particular no heap and no 32-bit helper. Neither links the other.
-- `abs`, `labs` and `div` link nothing; `ldiv` links `__I4D`.
+- `abs`, `labs` and `div` link nothing; `ldiv` links `__I4D`. The five multibyte functions link nothing.
 - `atexit` is specified with `exit` in `docs/spec/startup.md`, since they share the termination table.
 
 ## Tests
@@ -86,5 +98,7 @@ First, if a `SIGABRT` handler is set, `abort` resets the disposition to `SIG_DFL
 `tests/stdlib/qsort` sorts `int`s, 7-byte records and 300-byte records: empty, one, two and 1,000 elements; sorted, reversed, all equal, few distinct values and pseudo-random. It checks that each result is ordered and a permutation of the input, that `compar` sees only pointers to elements, and the number of calls of `compar` against 3 *n* ⌈log₂ *n*⌉. An inconsistent `compar` must return with a permutation. `tests/stdlib/rand` checks `RAND_MAX`, the first values of the sequence with no `srand`, after `srand(1)`, `srand(0)`, `srand(12345)` and `srand(65535)` (computed on the host from the formula above), that `srand` with the same seed repeats them, and that 10,000 values are all from 0 to 32767 and spread over the range (each eighth of it gets 1,000 to 1,500) with both odd and even values.
 
 `tests/stdlib/bsearch` searches arrays of `int`s and 7-byte records of 0, 1, 2, 3 and 1,000 elements for every element and for keys before, between and after them, checking the result, that `compar` always gets the key first and an element of the array second, and the number of calls against ⌊log₂ *n*⌋ + 1. `tests/stdlib/div` checks `abs` and `labs` at 0, ±1 and the extremes (`INT_MIN` and `LONG_MIN` returned as they are), and `div` and `ldiv` for every sign combination, numerators smaller than denominators, the extremes, and `quot * denom + rem == numer`, with the results of two calls held at once to check that the caller copies each.
+
+`tests/stdlib/mbchar` checks the five multibyte functions on every byte from 1 to 255 and the null character, `n` of 0 and 1, null pointers, wide characters 255, 256 and 65535, and each string function with `n` smaller than, equal to and larger than the string, checking what is stored past the count; and `MB_CUR_MAX`, `sizeof (wchar_t)` and that `<stdlib.h>` and `<stddef.h>` declare the same `wchar_t` in either order.
 
 `tests/stdlib/abort` registers an `atexit` function, makes handle 2 a file, calls `abort`, and checks its exit code and that the function did not run; `abortchk` then checks the file's contents. The `atexit` tests are listed in `docs/spec/startup.md`.
