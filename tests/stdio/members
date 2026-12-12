@@ -15,6 +15,6 @@ perrchk: close cstart doserr errno fdtab memcmp open read strlen
 fpos: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgetpos fgets fmode fopen fputs free fseek fsetpos ftell malloc memcpy open read remove setvbuf strcmp streams strlen ungetc write tmphook
 freopen: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab fflush fgetc fgets fmode fopen fputc fputs fread free freopen fseek ftell malloc memcpy open puts read setvbuf stderr stdin stdout strcmp streams strlen ungetc unlink write tmphook
 tmpnam: access bufhook close cstart doserr errno fclose fdtab fmode fopen memcmp mkdir open rmdir strcmp streams strlen tmphook tmpnam unlink
-tmpfile: access bufhook close cstart doserr errno fclose fdtab fgetc fgets fmode fopen fputs fread freopen fseek ftell fwrite memcmp memcpy open read strcmp streams strlen tmpexit tmpfile tmphook tmpnam unlink write
-tmpexit: bufexit bufhook bufio close cstart doserr errno exit fclose fdtab fmode fopen fputs free malloc memcpy open setvbuf streams strlen tmpexit tmpfile tmphook tmpnam unlink write
-tmpchk: access bufhook close cstart doserr errno fclose fdtab fgetc fgets fmode fopen open read strcmp streams tmphook unlink
+tmpfile: access bufhook chdir close cstart doserr errno fclose fdtab fgetc fgets fmode fopen fputs fread freopen fseek ftell fwrite getcwd memcmp memcpy mkdir open read rmdir strcmp streams strlen tmpexit tmpfile tmphook tmpnam unlink write
+tmpexit: access bufhook chdir close cstart doserr dosexec envblock errno fclose fdtab fgetc fgets fmode fopen fputs mkdir open read rmdir spawnl spawnx strcmp streams strlen tmphook unlink write
+tmpexkid: bufexit bufhook bufio chdir close cstart doserr errno exit fclose fdtab fmode fopen fputs free getcwd malloc memcpy open setvbuf streams strlen tmpexit tmpfile tmphook tmpnam unlink write
