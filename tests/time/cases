@@ -31,3 +31,12 @@ clock 0 clock utc
 set TZ=EST5EDT
 clockest 0 clock est
 set TZ=
+
+# mktime, asctime and ctime (docs/spec/time.md); mktime's expected values
+# come from tests/time/mkmktime.
+mktime 0 mktime utc
+asctime 0 asctime utc
+set TZ=EST5EDT
+mktimest 0 mktime est
+asctimes 0 asctime est
+set TZ=
