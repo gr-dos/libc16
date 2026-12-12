@@ -32,6 +32,7 @@ int main(void)
     fputs("pending ", stderr);
     errno = EACCES;
     perror("late");
+    CHECK(errno == EACCES);     /* a buffered perror that succeeds */
     CHECK(fflush(stderr) == 0);
     CHECK(!ferror(stderr));
     return done();

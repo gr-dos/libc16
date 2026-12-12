@@ -10,3 +10,4 @@ wcount: bufexit bufhook bufio close cstart doserr errno fclose fdtab filelen fmo
 wfail: bufexit bufhook bufio close cstart doserr errno fclose fdtab fflush filelen fmode fopen fputc fputs free fseek ftell fwrite malloc memcmp memcpy open read setvbuf streams strlen write tmphook
 setbuf: bufexit bufhook bufio cstart doserr errno fdtab fputs memcpy setbuf stdout strlen write
 putsfail: bufhook close cstart doserr dup dup2 errno fdtab fputc fputs memcmp open puts read stdout strlen unlink write
+perrfail: bufhook cstart doserr errno fdtab fputs perror stderr strerror strlen write
