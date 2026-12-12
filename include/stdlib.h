@@ -33,6 +33,8 @@ typedef struct { long quot; long rem; } ldiv_t;
 void          __cdecl abort(void);
 int           __cdecl abs(int j);
 int           __cdecl atexit(void (__cdecl *func)(void));
+void *        __cdecl bsearch(const void *key, const void *base, size_t nmemb, size_t size,
+                              int (__cdecl *compar)(const void *, const void *));
 int           __cdecl atoi(const char *nptr);
 long          __cdecl atol(const char *nptr);
 void *        __cdecl calloc(size_t n, size_t size);
