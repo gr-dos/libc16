@@ -20,6 +20,19 @@
  * use a time_t there without overflow. */
 #define DST_DAYS 24800L
 
+/* Moves whole days from *secs to *days, leaving *secs from 0 to 86399 */
+static void carry(long *days, long *secs)
+{
+    long d = *secs / 86400;
+
+    *secs -= d * 86400;
+    if (*secs < 0) {
+        *secs += 86400;
+        d--;
+    }
+    *days += d;
+}
+
 time_t __cdecl mktime(struct tm *tm)
 {
     long y, days, secs;
@@ -43,12 +56,7 @@ time_t __cdecl mktime(struct tm *tm)
 
     /* Hours, minutes and seconds: at most about 1.2e8 seconds either way */
     secs = tm->tm_hour * 3600L + tm->tm_min * 60L + tm->tm_sec;
-    days += secs / 86400;
-    secs %= 86400;
-    if (secs < 0) {
-        secs += 86400;
-        days--;
-    }
+    carry(&days, &secs);
 
     /* Local wall-clock time to UTC */
     secs += timezone;
@@ -61,12 +69,7 @@ time_t __cdecl mktime(struct tm *tm)
                 secs -= 3600;
         }
     }
-    days += secs / 86400;
-    secs %= 86400;
-    if (secs < 0) {
-        secs += 86400;
-        days--;
-    }
+    carry(&days, &secs);
     if (days > MAX_DAYS || (days == MAX_DAYS && secs > MAX_SECS)
         || days < MIN_DAYS || (days == MIN_DAYS && secs < MIN_SECS))
         return (time_t)-1;
