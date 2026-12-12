@@ -1,0 +1,3 @@
+# Each test program links only the members it calls: <float.h> adds none.
+
+fvalues: cstart

@@ -37,10 +37,10 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 
 | Header | Clause | Status | Gaps |
 |---|---|---|---|
-| `<assert.h>` | 7.2 | **Missing** | the whole header: `assert`, `NDEBUG` |
+| `<assert.h>` | 7.2 | **Done** | none (since #51) |
 | `<ctype.h>` | 7.3 | **Done** | none (functions only, no macros; C locale) |
 | `<errno.h>` | 7.1.4 | **Done** | none |
-| `<float.h>` | 5.2.4.2.2 | **Missing** | the whole header, which a freestanding implementation must also provide |
+| `<float.h>` | 5.2.4.2.2 | **Done** | none (since #51; macros only, decision Q2) |
 | `<limits.h>` | 5.2.4.2.1 | **Done** | `CHAR_MIN` and `CHAR_MAX` follow `-j` since #50 (§3.5, §5.1) |
 | `<locale.h>` | 7.4 | **Missing** | the whole header; a C-locale-only version is cheap |
 | `<math.h>` | 7.5 | **K** | all of 7.5 is in libkitchen16 0.02; none in libc16 |
@@ -53,18 +53,18 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<string.h>` | 7.11 | **Partial** | `strspn`, `strtok`, `strcoll` and `strxfrm` missing |
 | `<time.h>` | 7.12 | **Partial** | `clock`, `difftime`, `mktime`, `asctime`, `ctime`, `clock_t` and `CLOCKS_PER_SEC` missing |
 
-C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers are missing from libc16: `<assert.h>`, `<float.h>` and `<locale.h>`. `<math.h>` is provided only by libkitchen16.
+C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`. `<math.h>` is provided only by libkitchen16.
 
 ## 3. Inventory by header
 
 Evidence columns use the codes from §1. The "Notes / model" column records DOS and Watcom limits and differences between the small, compact and large models. Where nothing is said, the behaviour is the same in all three models and tested in all three.
 
-### 3.1 `<assert.h>` (7.2): Missing
+### 3.1 `<assert.h>` (7.2): Done (#51)
 
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
-| `assert(expr)` | Missing | none | The header must not have an include guard, because each inclusion redefines `assert` according to the current `NDEBUG` (7.1.2). The message needs `__FILE__`, `__LINE__` and the expression text written to `stderr`, then `abort` (already a member: 27 bytes plus 30 of data in small). **Estimate:** a private helper of 80–150 bytes. It can format the line number with the `ultoa` code (111 bytes small) or a few inline digits, with no `printf`. Linked only when `assert` is used without `NDEBUG`. |
-| `NDEBUG` | Missing | none | supplied by the user |
+| `assert(expr)` | Done | H L S T (`tests/assert`, `docs/spec/assert.md`) | No include guard around `assert`: each inclusion defines it again from the current `NDEBUG` (7.2). A failure calls the member `assert` (`__libc16_assert`), which writes Microsoft C's `Assertion failed: EXPR, file FILE, line N` to handle 2 with INT 21h 40h and calls `abort`. It links only `abort`, no stream member. 131 bytes plus 38 of data (small), 155 (compact), 157 (large). Linked only when `assert` is used without `NDEBUG` (`tests/assert/assertnd`). Lines above 65535 are reported modulo 65536: `wcc`'s `__LINE__` is an `int` (`docs/spec/assert.md`). |
+| `NDEBUG` | Done | H T | supplied by the user |
 
 ### 3.2 `<ctype.h>` (7.3): Done
 
@@ -81,12 +81,12 @@ Evidence columns use the codes from §1. The "Notes / model" column records DOS 
 | `EDOM` `ERANGE` | Done | H T (`strtol` sets `ERANGE`) | 33 and 34, Microsoft C's values. libc16 never sets `EDOM`; libkitchen16's `<math.h>` does. |
 | other `E*` | extension | H S | Microsoft C's set; `E` plus a digit or capital is reserved by 7.13.1, so these are allowed |
 
-### 3.4 `<float.h>` (5.2.4.2.2): Missing
+### 3.4 `<float.h>` (5.2.4.2.2): Done (#51)
 
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
-| `FLT_RADIX` `FLT_ROUNDS` | Missing | X | |
-| `FLT_`/`DBL_`/`LDBL_` `MANT_DIG` `DIG` `MIN_EXP` `MIN_10_EXP` `MAX_EXP` `MAX_10_EXP` `MAX` `EPSILON` `MIN` | Missing | X | wcc's `float` is IEEE binary32 and `double` and `long double` are binary64 (X: `sizeof (long double) == 8`). libkitchen16's `-fpc` helpers implement binary64 with round-to-nearest (its `docs/spec/fpc.md`). |
+| `FLT_RADIX` `FLT_ROUNDS` | Done | H S T (`tests/float`, `docs/spec/float.md`) | 2 and 1 (to nearest) |
+| `FLT_`/`DBL_`/`LDBL_` `MANT_DIG` `DIG` `MIN_EXP` `MIN_10_EXP` `MAX_EXP` `MAX_10_EXP` `MAX` `EPSILON` `MIN` | Done | H S T X | `tests/float` checks each floating constant's bits without FP arithmetic. wcc's `float` is IEEE binary32 and `double` and `long double` are binary64 (X: `sizeof (long double) == 8`). libkitchen16's `-fpc` helpers implement binary64 with round-to-nearest (its `docs/spec/fpc.md`). |
 
 This header is pure macros, with no code, no data and no link cost. It is one of the four headers that even a freestanding implementation must provide. Without it, `#include <float.h>` fails for every consumer, because `-x` hides Open Watcom's copy. **Decided (Q2):** libc16 ships it. It describes the compiler, costs nothing at run time, and does not imply that the core provides floating-point arithmetic, which still needs libkitchen16 and `-fpc` (§5.2). Its constants are a contract that libkitchen16 must also meet.
 
