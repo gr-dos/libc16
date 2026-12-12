@@ -232,7 +232,7 @@ The startup's code reserve (0.12, #27) moves `sigtab`'s 2-byte `BEGCODE` segment
 
 ### `tmpnam` and `tmpfile`
 
-`tmpnam`, `tmpfile` and their members `tmpexit` and `tmphook` (#61) are ordinary library code, so decision 6 lets one session write the spec, the tests and the code, and one did. The design follows F3 in `docs/C90-COVERAGE.md`; `tmpexit.asm` follows libc16's own `crt/bufexit.asm`, and `tmphook` its `crt/bufhook.c`. Its sources: C89 7.9.4.3 and 7.9.4.4; the Microsoft C 5.1 run-time library reference for the values of `L_tmpnam` and `TMP_MAX`; Ralf Brown's Interrupt List for INT 21h 4300h; libc16's own specs, code, members and tests. It read no Open Watcom runtime source or other C library's source, and disassembled no library but libc16's own objects, for their sizes.
+`tmpnam`, `tmpfile` and their members `tmpexit` and `tmphook` (#61) are ordinary library code, so decision 6 lets one session write the spec, the tests and the code, and one did. The design follows F3 in `docs/C90-COVERAGE.md`; `tmpexit.asm` follows libc16's own `crt/bufexit.asm`, and `tmphook` its `crt/bufhook.c`. Its sources: C89 7.9.4.3 and 7.9.4.4; the Microsoft C 5.1 run-time library reference for the values of `L_tmpnam` and `TMP_MAX`; Ralf Brown's Interrupt List for INT 21h 4300h and 0Eh; the maintainer's review (F1), which asked for removal by absolute path; libc16's own specs, code, members and tests. It read no Open Watcom runtime source or other C library's source, and disassembled no library but libc16's own objects, for their sizes.
 
 ### `freopen`
 
