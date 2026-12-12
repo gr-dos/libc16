@@ -15,7 +15,10 @@ typedef unsigned size_t;
 #endif
 
 typedef int ptrdiff_t;
+#ifndef _LIBC16_WCHAR_T
+#define _LIBC16_WCHAR_T
 typedef unsigned short wchar_t;
+#endif
 
 #define offsetof(type, member) ((size_t)&((type *)0)->member)
 
