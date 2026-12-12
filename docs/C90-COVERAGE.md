@@ -41,13 +41,13 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<ctype.h>` | 7.3 | **Done** | none (functions only, no macros; C locale) |
 | `<errno.h>` | 7.1.4 | **Done** | none |
 | `<float.h>` | 5.2.4.2.2 | **Missing** | the whole header, which a freestanding implementation must also provide |
-| `<limits.h>` | 5.2.4.2.1 | **Partial (defect)** | `CHAR_MIN` and `CHAR_MAX` are wrong under the default compiler flags (§5.1) |
+| `<limits.h>` | 5.2.4.2.1 | **Done** | `CHAR_MIN` and `CHAR_MAX` follow `-j` since #50 (§3.5, §5.1) |
 | `<locale.h>` | 7.4 | **Missing** | the whole header; a C-locale-only version is cheap |
 | `<math.h>` | 7.5 | **K** | all of 7.5 is in libkitchen16 0.02; none in libc16 |
 | `<setjmp.h>` | 7.6 | **Done** | none |
 | `<signal.h>` | 7.7 | **Done** | only `SIGINT` (Ctrl-C) and `SIGABRT` (`abort`) arrive other than through `raise`, which C90 allows |
 | `<stdarg.h>` | 7.8 | **Done** | no test of a variadic function compiled with the default register convention (§7.3) |
-| `<stddef.h>` | 7.1.6 | **Done** | no test of the type sizes |
+| `<stddef.h>` | 7.1.6 | **Done** | none (type sizes checked since #50) |
 | `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 22 in libc16, 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 9 missing, and `gets` unsupported (Q5); `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
 | `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 15 in libc16, 2 (`atof`, `strtod`) in libkitchen16, 11 missing; `div_t`, `ldiv_t`, `MB_CUR_MAX` and `wchar_t` missing |
 | `<string.h>` | 7.11 | **Partial** | `strspn`, `strtok`, `strcoll` and `strxfrm` missing |
@@ -90,12 +90,12 @@ Evidence columns use the codes from §1. The "Notes / model" column records DOS 
 
 This header is pure macros, with no code, no data and no link cost. It is one of the four headers that even a freestanding implementation must provide. Without it, `#include <float.h>` fails for every consumer, because `-x` hides Open Watcom's copy. **Decided (Q2):** libc16 ships it. It describes the compiler, costs nothing at run time, and does not imply that the core provides floating-point arithmetic, which still needs libkitchen16 and `-fpc` (§5.2). Its constants are a contract that libkitchen16 must also meet.
 
-### 3.5 `<limits.h>` (5.2.4.2.1): Partial, defect
+### 3.5 `<limits.h>` (5.2.4.2.1): Done (defect fixed, #50)
 
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
-| `CHAR_BIT` `SCHAR_MIN` `SCHAR_MAX` `UCHAR_MAX` `MB_LEN_MAX` `SHRT_*` `USHRT_MAX` `INT_*` `UINT_MAX` `LONG_*` `ULONG_MAX` | Done | H; `tests/format/strtol` uses `LONG_*` | Values are right for wcc in every model. `MB_LEN_MAX` is 1, consistent with a single-byte C locale. |
-| `CHAR_MIN` `CHAR_MAX` | **Partial (defect)** | H X | The header hard-codes `SCHAR_MIN` and `SCHAR_MAX` ("plain char is signed"). wcc's plain `char` is **unsigned** unless the program compiles with `-j` (X: `(char)-1 < 0` is a constant 0 without `-j`; with `-j`, wcc defines `__CHAR_SIGNED__`). With the documented consumer flags, `CHAR_MIN` should be 0 and `CHAR_MAX` 255. GR-DOS's `-j` happens to match the header. `docs/ABI.md` says that "no header depends on whether `char` is signed"; this header does and gets the default wrong. Fix: select the values with `#ifdef __CHAR_SIGNED__`, and test both ways. Nothing in `crt/` uses these macros, so no member changes. |
+| `CHAR_BIT` `SCHAR_MIN` `SCHAR_MAX` `UCHAR_MAX` `MB_LEN_MAX` `SHRT_*` `USHRT_MAX` `INT_*` `UINT_MAX` `LONG_*` `ULONG_MAX` | Done | H T (`tests/abi/limits.c`) | Values are right for wcc in every model. `MB_LEN_MAX` is 1, consistent with a single-byte C locale. |
+| `CHAR_MIN` `CHAR_MAX` | Done | H T X (`tests/abi/limits.c`, with and without `-j`) | Until #50 the header hard-coded `SCHAR_MIN` and `SCHAR_MAX` ("plain char is signed"). wcc's plain `char` is **unsigned** unless the program compiles with `-j` (X: `(char)-1 < 0` is a constant 0 without `-j`; with `-j`, wcc defines `__CHAR_SIGNED__`), so with the documented consumer flags the values were wrong. The header now selects them with `#ifdef __CHAR_SIGNED__`: 0 and 255 by default, -128 and 127 with `-j` (GR-DOS). `tests/check-abi` compiles the check with and without `-j` in every model. Nothing in `crt/` uses these macros, so no member changed. |
 | `LLONG_*` `ULLONG_MAX` | extension | H | C99. Kept separate (§6). |
 
 ### 3.6 `<locale.h>` (7.4): Missing
@@ -267,7 +267,7 @@ Functions:
 
 ### 5.1 `char` signedness
 
-wcc's plain `char` is unsigned by default and signed with `-j` (X). The headers have no other dependency on it (`docs/ABI.md`), apart from the `<limits.h>` defect in §3.5. Fixing `<limits.h>` is not enough for `localeconv`: a structure built into the library has one byte value whatever the consumer's flags, so §3.6 proposes a member for each signedness, selected in the header (F2).
+wcc's plain `char` is unsigned by default and signed with `-j` (X). The headers have no other dependency on it (`docs/ABI.md`), apart from `<limits.h>`, whose `CHAR_MIN` and `CHAR_MAX` now follow it (§3.5, #50). Fixing `<limits.h>` is not enough for `localeconv`: a structure built into the library has one byte value whatever the consumer's flags, so §3.6 proposes a member for each signedness, selected in the header (F2).
 
 ### 5.2 Floating point
 
@@ -343,7 +343,7 @@ Recorded measurements for each new member should be the ones `docs/CONSUMERS.md`
 
 | Gap | Suggested test |
 |---|---|
-| `<limits.h>` and `<stddef.h>` values are not checked | a compile-time check program, built with and without `-j`, in every model: `CHAR_MIN`, `CHAR_MAX`, `sizeof` of `size_t`, `ptrdiff_t` and `wchar_t`, `wchar_t` against `L'x'`, `offsetof` |
+| `<limits.h>` and `<stddef.h>` values were not checked | done (#50): `tests/abi/limits.c`, run by `tests/check-abi`; it was a compile-time check program, built with and without `-j`, in every model: `CHAR_MIN`, `CHAR_MAX`, `sizeof` of `size_t`, `ptrdiff_t` and `wchar_t`, `wchar_t` against `L'x'`, `offsetof` |
 | `<stdarg.h>` is used only inside the library (`crt/open.c`, `__cdecl`) | a default-convention variadic function in the test suite reading `int`, `long`, `long long`, a pointer and a `struct`, in every model |
 | `fileno` and the `feof`/`ferror`/`getc`/`putc` macros against their functions | `#undef` tests that call the function forms |
 | `EOF` and out-of-range arguments to `<ctype.h>` with `-j` | covered for values; add a `-j` build if `char` signedness ever matters there |

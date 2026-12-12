@@ -35,7 +35,11 @@ when it takes parameters;
 callback;
 
 =item * the arithmetic helper symbols are those listed in docs/ABI.md, and
-are called near in the small and compact models and far in the large model.
+are called near in the small and compact models and far in the large model;
+
+=item * the values in C<< <limits.h> >> and C<< <stddef.h> >> match the
+compiler's types, both with plain C<char> unsigned (the default) and with
+C<-j> (signed): F<tests/abi/limits.c> compiles only if they do.
 
 =back
 
@@ -68,15 +72,17 @@ check('arithmetic helpers', join(' ', sort(externs($dis{arith}))) eq
   '__I4D __I4M __I8DQ __I8DR __I8LS __I8M __I8RS __U4D __U4M __U8DQ __U8DR __U8LS __U8M __U8RS');
 my @helper_calls = $dis{arith} =~ /^\t(?:call|jmp)\t+(\w+) ptr __[IU][48]/mg;
 check("arithmetic helpers are $call calls", @helper_calls == 14 && !grep { $_ ne $call } @helper_calls);
+check('<limits.h> and <stddef.h> values, plain char unsigned', compile('limits'));
+check('<limits.h> and <stddef.h> values, plain char signed (-j)', compile('limits', '-j'));
 
 exit $failed;
 
-sub compile ($name) {
+sub compile ($name, @extra) {
   my $pid = fork // die;
   if (!$pid) {
     open STDOUT, '>', '/dev/null';
     open STDERR, '>', '/dev/null';
-    exec 'wcc', @flags, "-fo=$out/$name.obj", "-fr=$out/$name.err", "$dir/$name.c";
+    exec 'wcc', @flags, @extra, "-fo=$out/$name.obj", "-fr=$out/$name.err", "$dir/$name.c";
   }
   waitpid $pid, 0;
   return $? == 0;

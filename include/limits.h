@@ -1,4 +1,5 @@
-/* limits.h - libc16 (C89 5.2.4.2.1); plain char is signed */
+/* limits.h - libc16 (C89 5.2.4.2.1). Plain char is unsigned in wcc unless
+ * the program is compiled with -j, which defines __CHAR_SIGNED__. */
 
 #ifndef _LIBC16_LIMITS_H
 #define _LIBC16_LIMITS_H
@@ -9,8 +10,13 @@
 #define SCHAR_MIN  (-128)
 #define SCHAR_MAX  127
 #define UCHAR_MAX  255
+#ifdef __CHAR_SIGNED__
 #define CHAR_MIN   SCHAR_MIN
 #define CHAR_MAX   SCHAR_MAX
+#else
+#define CHAR_MIN   0
+#define CHAR_MAX   UCHAR_MAX
+#endif
 #define MB_LEN_MAX 1
 #define SHRT_MIN   (-32767 - 1)
 #define SHRT_MAX   32767
