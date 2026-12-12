@@ -1,6 +1,8 @@
-# Each test program links only the members it calls: a true or
-# disabled assertion still links assert and abort, but no stream member.
+# Each test program links only the members it calls. An enabled assertion
+# links assert and abort, even when it is true, but no stream member; a
+# program whose assertions are all disabled (NDEBUG) links neither.
 
+assertnd: cstart
 assertok: abort assert cstart
 assertf: abort assert atexit close cstart doserr errno fdtab open
 assertck: close cstart doserr errno fdtab memcmp open read strlen

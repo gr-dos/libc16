@@ -14,5 +14,5 @@ void __cdecl __libc16_assert(const char *expr, const char *file, unsigned line);
 #define assert(ignore) ((void)0)
 #else
 #define assert(expression) \
-    ((expression) ? (void)0 : __libc16_assert(#expression, __FILE__, __LINE__))
+    ((expression) ? (void)0 : __libc16_assert(#expression, __FILE__, (unsigned)__LINE__))
 #endif

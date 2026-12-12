@@ -36,7 +36,8 @@ int main(void)
         return 1;
     }
     t_puts("asserting\r\n");
-#line 4660 "assertf.c"
+/* 70196 is reported as 4660, modulo 65536 (docs/spec/assert.md) */
+#line 70196 "assertf.c"
     assert(n + ONE == 3);
     t_puts("not ok the failed assertion returned\r\n");
     return 1;

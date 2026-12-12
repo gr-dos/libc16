@@ -63,7 +63,7 @@ Evidence columns use the codes from §1. The "Notes / model" column records DOS 
 
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
-| `assert(expr)` | Done | H L S T (`tests/assert`, `docs/spec/assert.md`) | No include guard around `assert`: each inclusion defines it again from the current `NDEBUG` (7.2). A failure calls the member `assert` (`__libc16_assert`), which writes Microsoft C's `Assertion failed: EXPR, file FILE, line N` to handle 2 with INT 21h 40h and calls `abort`. It links only `abort`, no stream member. 131 bytes plus 38 of data (small), 155 (compact), 157 (large). Linked only when `assert` is used without `NDEBUG`. |
+| `assert(expr)` | Done | H L S T (`tests/assert`, `docs/spec/assert.md`) | No include guard around `assert`: each inclusion defines it again from the current `NDEBUG` (7.2). A failure calls the member `assert` (`__libc16_assert`), which writes Microsoft C's `Assertion failed: EXPR, file FILE, line N` to handle 2 with INT 21h 40h and calls `abort`. It links only `abort`, no stream member. 131 bytes plus 38 of data (small), 155 (compact), 157 (large). Linked only when `assert` is used without `NDEBUG` (`tests/assert/assertnd`). Lines above 65535 are reported modulo 65536: `wcc`'s `__LINE__` is an `int` (`docs/spec/assert.md`). |
 | `NDEBUG` | Done | H T | supplied by the user |
 
 ### 3.2 `<ctype.h>` (7.3): Done
