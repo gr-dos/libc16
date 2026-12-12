@@ -48,12 +48,12 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<signal.h>` | 7.7 | **Done** | only `SIGINT` (Ctrl-C) and `SIGABRT` (`abort`) arrive other than through `raise`, which C90 allows |
 | `<stdarg.h>` | 7.8 | **Done** | none (consumer-convention test since #52) |
 | `<stddef.h>` | 7.1.6 | **Done** | none (type sizes checked since #50) |
-| `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 26 in libc16 (`puts`, `getchar`, `rewind` and `perror` since #53), 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 5 missing, and `gets` unsupported (Q5); `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
+| `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 28 in libc16 (`puts`, `getchar`, `rewind` and `perror` since #53, `fgetpos` and `fsetpos` since #57), 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 3 missing (`freopen`, `tmpfile`, `tmpnam`), and `gets` unsupported (Q5); `L_tmpnam` and `TMP_MAX` missing |
 | `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 22 in libc16 (`abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` since #54), 2 (`atof`, `strtod`) in libkitchen16, 5 missing; `MB_CUR_MAX` and `wchar_t` missing |
 | `<string.h>` | 7.11 | **Done** | none (`strspn`, `strtok`, `strcoll` and `strxfrm` since #55) |
 | `<time.h>` | 7.12 | **Partial** | `clock`, `difftime`, `clock_t` and `CLOCKS_PER_SEC` missing |
 
-C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left); #55 `strspn`, `strtok`, `strcoll` and `strxfrm` (95, 16 left); #56 `mktime`, `asctime` and `ctime` (98, 13 left). `<math.h>` is provided only by libkitchen16.
+C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left); #55 `strspn`, `strtok`, `strcoll` and `strxfrm` (95, 16 left); #56 `mktime`, `asctime` and `ctime` (98, 13 left); #57 `fgetpos` and `fsetpos` (100, 11 left). `<math.h>` is provided only by libkitchen16.
 
 ## 3. Inventory by header
 
@@ -167,7 +167,7 @@ Types and macros:
 | `_IOFBF` `_IOLBF` `_IONBF` `BUFSIZ` | Done | H S T | `BUFSIZ` 512 (7.9.1 requires at least 256) |
 | `FOPEN_MAX` | Done | H S | 8, with the standard streams; 7.9.3 requires at least 8 |
 | `FILENAME_MAX` | Done | H | 80, the same as `_MAX_PATH` |
-| `fpos_t` | **Missing** | none | `long` would do, as `ftell`'s position already counts file bytes in text mode |
+| `fpos_t` | Done | H S T | `long`, `ftell`'s position, which counts file bytes in text mode too (#57) |
 | `L_tmpnam` `TMP_MAX` | **Missing** | none | with `tmpnam` |
 
 Functions:
@@ -183,10 +183,10 @@ Functions:
 | `fscanf` `scanf` `sscanf` | **K-planned** | none | libkitchen16's DESIGN lists `sscanf` as later work (for Tcl16) |
 | `fgetc` `fgets` `fputc` `fputs` `getc` `putc` `putchar` `ungetc` | Done | H L S T | `getc`, `putc` and `putchar` are both functions and macros |
 | `getchar` | Done | H L S T (`tests/stdio/putsget`) | A macro over `fgetc(stdin)` plus a function member (#53): 11, 14 and 16 bytes (small, compact, large). |
-| `gets` | **Unsupported** | none | **Decided (Q5):** deliberately excluded. Its interface cannot express the destination's capacity, so no call is safe (C11 removed it). Not a 1.00 gap; `fgets` is the replacement. |
+| `gets` | **Unsupported** | S T (`docs/spec/stdio.md`; `tests/check-abi`: not declared) | **Decided (Q5):** deliberately excluded. Its interface cannot express the destination's capacity, so no call is safe (C11 removed it). Not a 1.00 gap; `fgets` is the replacement. |
 | `puts` | Done | H L S T (`tests/stdio/putsget`) | `fputs` and `fputc('\n')` to `stdout`, so through its buffer if it has one (#53): 49, 58 and 62 bytes. |
 | `fread` `fwrite` | Done | H L S T | |
-| `fgetpos` `fsetpos` | **Missing** | none | Over `ftell` and `fseek` with `fpos_t` = `long`. **Estimate:** 20–40 bytes each. |
+| `fgetpos` `fsetpos` | Done | H L S T (`tests/stdio/fpos`) | `ftell` and `fseek(SEEK_SET)` (#57): `fgetpos` 42, 50 and 52 bytes (small, compact, large), `fsetpos` 25, 33 and 35. |
 | `fseek` `ftell` | Done | H L S T (`tests/stdio/seek`) | |
 | `rewind` | Done | H L S T (`tests/stdio/rewind`) | `fseek(fp, 0L, SEEK_SET)`, then clears the error indicator even if the seek fails (#53): 26, 34 and 36 bytes; links `fseek` and `ftell`. |
 | `clearerr` `feof` `ferror` | Done | H L S T | functions and macros |

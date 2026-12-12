@@ -39,7 +39,10 @@ are called near in the small and compact models and far in the large model;
 
 =item * the values in C<< <limits.h> >> and C<< <stddef.h> >> match the
 compiler's types, both with plain C<char> unsigned (the default) and with
-C<-j> (signed): F<tests/abi/limits.c> compiles only if they do.
+C<-j> (signed): F<tests/abi/limits.c> compiles only if they do;
+
+=item * C<< <stdio.h> >> does not declare C<gets>: F<tests/abi/gets.c> does not
+compile.
 
 =back
 
@@ -74,6 +77,7 @@ my @helper_calls = $dis{arith} =~ /^\t(?:call|jmp)\t+(\w+) ptr __[IU][48]/mg;
 check("arithmetic helpers are $call calls", @helper_calls == 14 && !grep { $_ ne $call } @helper_calls);
 check('<limits.h> and <stddef.h> values, plain char unsigned', compile('limits'));
 check('<limits.h> and <stddef.h> values, plain char signed (-j)', compile('limits', '-j'));
+check('gets is not declared', !compile('gets'));
 
 exit $failed;
 

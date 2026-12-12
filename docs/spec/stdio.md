@@ -8,7 +8,7 @@ This is the behavioural spec an implementation is written from (decision 6). It 
 
 ## Sources
 
-- C89 7.9 (input/output), for every function listed here; 7.9.7.10 (`puts`), 7.9.7.6 (`getchar`), 7.9.9.5 (`rewind`) and 7.9.10.4 (`perror`); for `fseek` and `ftell`, 7.9.9.2 and 7.9.9.4, with 7.9.7.11 (`ungetc`'s effect on the file position); for buffering, 7.9.3 (files), 7.9.5.2 (`fflush`), 7.9.5.5 (`setbuf`), 7.9.5.6 (`setvbuf`) and 7.10.4.3 (`exit` flushes the streams); C99 7.19.3 for when line-buffered output is written before input.
+- C89 7.9 (input/output), for every function listed here; 7.9.7.10 (`puts`), 7.9.7.6 (`getchar`), 7.9.9.5 (`rewind`), 7.9.10.4 (`perror`), 7.9.9.1 and 7.9.9.3 (`fgetpos`, `fsetpos`) and 7.9.7.7 (`gets`, which libc16 does not provide); for `fseek` and `ftell`, 7.9.9.2 and 7.9.9.4, with 7.9.7.11 (`ungetc`'s effect on the file position); for buffering, 7.9.3 (files), 7.9.5.2 (`fflush`), 7.9.5.5 (`setbuf`), 7.9.5.6 (`setvbuf`) and 7.10.4.3 (`exit` flushes the streams); C99 7.19.3 for when line-buffered output is written before input.
 - The interface of Microsoft C 5.1's `fseek` and `ftell`: the Microsoft C 5.1 run-time library reference.
 - `fdopen`: POSIX.1-2008 and the Microsoft C 5.1 run-time library reference; INT 21h function 4400h (IOCTL, get device information), to tell whether a handle is open: Ralf Brown's Interrupt List.
 - `docs/spec/io.md`, which streams are built on; INT 21h function 40h (write), whose count says how many bytes DOS wrote: Ralf Brown's Interrupt List.
@@ -16,7 +16,9 @@ This is the behavioural spec an implementation is written from (decision 6). It 
 
 ## Scope
 
-libc16 implements the stream functions its consumers use (`docs/CONSUMERS.md`) with their C89 semantics, and no others: `fopen`, `fdopen`, `fclose`, `fflush`, `setvbuf`, `setbuf`, `fgetc`, `getc`, `fgets`, `fread`, `fputc`, `putc`, `putchar`, `fputs`, `puts`, `fwrite`, `getchar`, `ungetc`, `fseek`, `ftell`, `rewind`, `feof`, `ferror`, `clearerr`, `perror`, and Microsoft's `fileno`. The formatted functions (`printf` and the rest) are not provided (DESIGN.md §7; decision 3).
+libc16 implements the stream functions its consumers use (`docs/CONSUMERS.md`) with their C89 semantics, and no others: `fopen`, `fdopen`, `fclose`, `fflush`, `setvbuf`, `setbuf`, `fgetc`, `getc`, `fgets`, `fread`, `fputc`, `putc`, `putchar`, `fputs`, `puts`, `fwrite`, `getchar`, `ungetc`, `fseek`, `ftell`, `fgetpos`, `fsetpos`, `rewind`, `feof`, `ferror`, `clearerr`, `perror`, and Microsoft's `fileno`. The formatted functions (`printf` and the rest) are not provided (DESIGN.md §7; decision 3).
+
+**`gets` is not provided, deliberately** (C90 coverage decision Q5). Its interface cannot say how large the destination is, so no call of it is safe; C11 removed it. `<stdio.h>` does not declare it, and a program that calls it fails to compile with the consumer flags (`-we` makes the implicit declaration an error) or to link. `fgets(s, n, stdin)` is the replacement; it keeps the `\n`.
 
 ## Streams
 
@@ -82,6 +84,10 @@ A stream's **position** is the offset in the file, in bytes, of the next byte a 
   - On success the buffer is emptied, a pushed-back byte and any byte kept by `read` are discarded, and the end-of-file indicator is cleared. The error indicator is not changed (C89 clears it only in `clearerr` and `rewind`).
   - If a DOS call fails, `fseek` returns -1 with `errno` as `docs/spec/io.md` maps the error, and the stream is as it was ("Seek errors").
   - A stream opened with `a` still writes at the end of the file (`O_APPEND`); `fseek` changes only where `ftell` and the next write start counting from.
+
+- **`fpos_t`** is `long`: a position as `ftell` gives it. `<stdio.h>` defines it.
+- **`int fgetpos(FILE *fp, fpos_t *pos)`:** stores `ftell(fp)` in `*pos` and returns 0; if `ftell` fails, returns -1 with `errno` as `ftell` set it, and leaves `*pos` unchanged.
+- **`int fsetpos(FILE *fp, const fpos_t *pos)`:** `fseek(fp, *pos, SEEK_SET)`, returning 0, or -1 with `errno` as `fseek` sets it. So on success it writes pending output first, clears the end-of-file indicator and discards a pushed-back byte (C89 7.9.9.3), and leaves the error indicator alone; on failure the stream is as `fseek` leaves it.
 
 ### Seek errors
 
@@ -183,5 +189,7 @@ All are `__cdecl`. 8086 instructions only. Moving the stream table out of `fopen
 `tests/process/bufkid` checks that `spawnl`, `system` and `libc16_systeme` write the pending output, a partial line included, before the child's, and `tests/process/buffail` that a failed write stops the child. `tests/bufperf/perf` measures the time and writes ("Performance"). The members files of every suite check that a program that does not call `setvbuf` or `setbuf` links no more than `bufhook` for it.
 
 `tests/stdio/putsget` covers `puts` (strings and the empty string, then through a full buffer on `stdout`, interleaved with `fputs` and `putchar`, in text mode) and `getchar`, function and macro, from redirected input to `EOF` and the end-of-file indicator. `tests/stdio/rewind` covers `rewind` after reading to the end (both indicators set), with a byte pushed back, with pending buffered output, on an update stream switching from reading to writing, and on a stream whose handle has been closed under it (the seek fails, the error indicator is still cleared). `tests/stdio/perror` covers `perror` with a prefix, a null pointer and the empty string, for `ENOENT`, `EBADF`, 0 and an unknown value, `errno` unchanged after it, and its order with `stderr`'s pending buffered output; handle 2 is a file, which `perrchk` then checks.
+
+`tests/stdio/fpos` covers `fgetpos` and `fsetpos` in binary and text mode (a `\r\n` counting two bytes), with a byte pushed back (and the failure at position 0, `*pos` unchanged), at the end of the file (the end-of-file indicator cleared), with pending buffered output, and with a negative position (`EINVAL`, the stream unchanged). `tests/check-abi` checks that `gets` is not declared.
 
 `tests/stdio/fdopen` covers `fdopen` with `r`, `w`, `a`, `rb`, `wt` and `ab` over handles from `open` and from `dup`, reading and writing through the stream and the handle's position before and after; `b`, `t` and neither, each against `setmode`'s report of the handle's mode; `w` leaving the file's length alone; `a` appending after a seek to the start; `fileno`; `fclose` closing the handle; invalid modes (`r+`, `x`, the empty string); a closed handle, -1 and 20; and a full table, with five streams already open, leaving the handle usable. It also writes a line to standard output through `fdopen(dup(1), "w")`, which must appear in its output.
