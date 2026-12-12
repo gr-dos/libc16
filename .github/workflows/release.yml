@@ -131,7 +131,10 @@ jobs:
           for tag in $(gh release list --limit 1000 --json tagName --jq '.[].tagName'); do
             version=${tag#v}
             asset=libc16-$version-src.tar.gz
-            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qxF "$asset"; then
+            # Not "gh ... | grep -q": grep exits at the first match, gh can
+            # then die of SIGPIPE, and with pipefail the asset looks missing.
+            assets=$(gh release view "$tag" --json assets --jq '.assets[].name')
+            if grep -qxF "$asset" <<< "$assets"; then
               continue
             fi
             echo "attaching $asset to $tag ($(git rev-parse "$tag^{commit}"))"
