@@ -8,3 +8,5 @@ atexit: atexit cstart
 atexitx: atexit cstart exit
 atexit32: atexit cstart
 atexitn: atexit cstart exit
+bsearch: bsearch cstart
+div: abs cstart div i4d i4m labs ldiv u4d
