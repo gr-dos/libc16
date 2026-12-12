@@ -13,6 +13,9 @@ struct s6 { int x; long y; };
 /* C89 7.8.1.2: va_arg's type must give a pointer type when * is appended,
  * so a function pointer type needs a typedef. */
 typedef int (*fn_t)(int);
+/* and a __cdecl one: near in the small and compact models, far in the
+ * large model, like any code pointer */
+typedef int (__cdecl *cfn_t)(int);
 
 static int nchecks;
 
@@ -50,6 +53,11 @@ static void vcheck(const char *kinds, va_list ap)
         case 'f': {
             fn_t f = va_arg(ap, fn_t);
             CHECK(f(20) == 21);
+            break;
+        }
+        case 'F': {
+            cfn_t f = va_arg(ap, cfn_t);
+            CHECK(f(41) == 43);
             break;
         }
         case '3': {
@@ -111,6 +119,11 @@ static int add1(int i)
     return i + 1;
 }
 
+static int __cdecl add2(int i)
+{
+    return i + 2;
+}
+
 int main(void)
 {
     struct s3 s3;
@@ -121,14 +134,19 @@ int main(void)
     s3.a = 1; s3.b = 2; s3.c = 3;
     s6.x = 7; s6.y = 70000L;
 
-#define ARGS "chiulLqpf36", c, h, -32767 - 1, 65535U, -123456789L, \
-    0xDEADBEEFUL, -0x123456789ABCDEFLL, "ok", add1, s3, s6
+#define ARGS "chiulLqpfF36", c, h, -32767 - 1, 65535U, -123456789L, \
+    0xDEADBEEFUL, -0x123456789ABCDEFLL, "ok", add1, add2, s3, s6
+#if defined __LARGE__
+    CHECK(sizeof(cfn_t) == 4);
+#else
+    CHECK(sizeof(cfn_t) == 2);
+#endif
     check_default(ARGS);
     check_cdecl(ARGS);
     check_named('z', 99L, ARGS);
     check_default("");
     check_default("i", -32767 - 1);
     check_cdecl("3i", s3, -32767 - 1);
-    CHECK(nchecks == 3 * 11 + 1 + 2);
+    CHECK(nchecks == 3 * 12 + 1 + 2);
     return done();
 }
