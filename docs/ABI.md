@@ -204,6 +204,8 @@ gr-dos/libkitchen16 adds the formatted I/O, `strtod`, `difftime`, `<math.h>` and
 - **The public source interfaces** change only backward-compatibly: new functions, types and macros may be added, but a declaration a 1.*x* program compiles against is not removed or changed incompatibly.
 - **Documented behaviour** may receive documented corrections: a bug fix, or a correction toward the C standard or the spec where the documented behaviour of an edge case, or the spec itself, was wrong. The release notes name each such correction. A correction does not by itself need a new major version; one that a consumer could reasonably depend on is still made only with the release notes saying so, and never by changing the binary ABI.
 
+The guarantee is directional. An older consumer (a program, or a libkitchen16 release, built against 1.*x*) keeps working with every later 1.*y*. A newer consumer may need a minimum minor version, for example when it calls a function first added in 1.*y*; linking it with an older library then fails with an undefined symbol rather than misbehaving, and the consumer documents its minimum. Either way, the consumer and the library must use the same memory model (a mismatch is not detected; "Consumer build") and the compiler ABI of this document: Open Watcom's default register convention for the consumer's own code and `__cdecl` for libc16's functions, with a compiler whose conventions match the pinned toolchain's.
+
 An incompatible change to the binary ABI or the source interfaces needs a new major version of libc16 and a matching libkitchen16 release.
 
 ## Known issues
