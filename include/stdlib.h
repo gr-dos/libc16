@@ -18,6 +18,11 @@ typedef unsigned size_t;
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
 
+/* div and ldiv's results (C89 7.10). Returned through a static object in
+ * DGROUP, as wcc returns every structure (docs/ABI.md). */
+typedef struct { int quot; int rem; } div_t;
+typedef struct { long quot; long rem; } ldiv_t;
+
 /* The largest value rand returns */
 #define RAND_MAX 32767
 
@@ -30,11 +35,13 @@ int           __cdecl abs(int j);
 int           __cdecl atexit(void (__cdecl *func)(void));
 int           __cdecl atoi(const char *nptr);
 void *        __cdecl calloc(size_t n, size_t size);
+div_t         __cdecl div(int numer, int denom);
 void          __cdecl exit(int status);
 void          __cdecl free(void *p);
 char *        __cdecl _fullpath(char *buf, const char *path, size_t size);
 char *        __cdecl getenv(const char *name);
 long          __cdecl labs(long j);
+ldiv_t        __cdecl ldiv(long numer, long denom);
 void *        __cdecl malloc(size_t size);
 void          __cdecl qsort(void *base, size_t nmemb, size_t size,
                             int (__cdecl *compar)(const void *, const void *));
