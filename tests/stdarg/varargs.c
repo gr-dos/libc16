@@ -114,6 +114,59 @@ static void check_named(char c, long l, const char *kinds, ...)
     va_end(ap);
 }
 
+/* va_start after a final named parameter of each size C89 7.8.1.1
+ * allows (a type unchanged by the default argument promotions): an int
+ * (2 bytes), a long (4) and an odd-sized structure (3, a 4-byte slot).
+ * The first unnamed argument is the kinds string; a char or short final
+ * parameter would be undefined (it is promoted), and is not tested. */
+static void check_after_int(int n, ...)
+{
+    va_list ap;
+    const char *kinds;
+
+    CHECK(n == -2);
+    va_start(ap, n);
+    kinds = va_arg(ap, const char *);
+    vcheck(kinds, ap);
+    va_end(ap);
+}
+
+static void check_after_long(long n, ...)
+{
+    va_list ap;
+    const char *kinds;
+
+    CHECK(n == 0x12345678L);
+    va_start(ap, n);
+    kinds = va_arg(ap, const char *);
+    vcheck(kinds, ap);
+    va_end(ap);
+}
+
+static void check_after_s3(struct s3 n, ...)
+{
+    va_list ap;
+    const char *kinds;
+
+    CHECK(n.a == 4 && n.b == 5 && n.c == 6);
+    va_start(ap, n);
+    kinds = va_arg(ap, const char *);
+    vcheck(kinds, ap);
+    va_end(ap);
+}
+
+static void __cdecl check_after_s3_cdecl(struct s3 n, ...)
+{
+    va_list ap;
+    const char *kinds;
+
+    CHECK(n.a == 4 && n.b == 5 && n.c == 6);
+    va_start(ap, n);
+    kinds = va_arg(ap, const char *);
+    vcheck_cdecl(kinds, ap);
+    va_end(ap);
+}
+
 static int add1(int i)
 {
     return i + 1;
@@ -128,11 +181,13 @@ int main(void)
 {
     struct s3 s3;
     struct s6 s6;
+    struct s3 n3;
     char c = 'q';
     short h = -1234;
 
     s3.a = 1; s3.b = 2; s3.c = 3;
     s6.x = 7; s6.y = 70000L;
+    n3.a = 4; n3.b = 5; n3.c = 6;
 
 #define ARGS "chiulLqpfF36", c, h, -32767 - 1, 65535U, -123456789L, \
     0xDEADBEEFUL, -0x123456789ABCDEFLL, "ok", add1, add2, s3, s6
@@ -147,6 +202,11 @@ int main(void)
     check_default("");
     check_default("i", -32767 - 1);
     check_cdecl("3i", s3, -32767 - 1);
-    CHECK(nchecks == 3 * 12 + 1 + 2);
+    check_after_int(-2, ARGS);
+    check_after_long(0x12345678L, ARGS);
+    check_after_s3(n3, ARGS);
+    check_after_s3_cdecl(n3, ARGS);
+    check_after_s3(n3, "3i", s3, -32767 - 1);
+    CHECK(nchecks == 7 * 12 + 1 + 2 + 2);
     return done();
 }
