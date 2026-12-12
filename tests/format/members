@@ -7,3 +7,4 @@ ltoa:    cstart ltoa
 strtoul: cstart errno strtoul
 atoi:    cstart atoi
 strtol: cstart errno strtol strtoul
+atol:    cstart atol errno

@@ -9,3 +9,5 @@ atexit   9 atexit
 atexitx  6 atexitx
 atexit32 0 atexit32
 atexitn  4 atexitn
+bsearch  0 bsearch
+div      0 div

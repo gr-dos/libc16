@@ -73,6 +73,15 @@ Every public libc16 function is declared `__cdecl` in its header.
 - **Registers:** the callee may change `AX`, `BX`, `CX`, `DX` and `ES`, and must preserve `SI`, `DI`, `BP` and `SS`; in the small model it must also preserve `DS`. In the compact and large models `DS` is `DGROUP` on entry and the callee may change it. A default-convention caller saves `BX` and `CX` around a `__cdecl` call.
 - **Direction flag:** clear on entry and on return.
 
+### Structure return values
+
+Found by experiment (C90 coverage decision Q6), compiling `__cdecl` functions that return 1-, 2-, 3-, 4- and 8-byte structures, and calls of them, with the consumer flags in each model and reading `wdis -a` of our own objects:
+
+- **The callee** copies the value into a static object of its own in `DGROUP`, which `wcc` puts in `CONST` (writable, like the rest of `DGROUP` under DOS, and part of the program's image), and returns that object's offset in `AX`, whatever the structure's size: even a 1- or 4-byte structure does not come back in `AL`, `AX` or `DX:AX`. In the compact and large models it addresses the object through `SS`, which is `DGROUP`, so the offset is relative to `DGROUP` in every model; `DX` is not a segment.
+- **The caller** pops its arguments, then copies the structure from `DGROUP`:`AX` (`ss:[bx]` with far data) at once.
+
+So a structure-returning library function costs its own static object (the structure's size, in `CONST`), and it is not reentrant: an interrupt handler, or a `SIGINT` handler, that calls the same function between the callee's copy and the caller's can change the value the caller reads. C89 lets a signal handler call no library function but `signal` anyway. `div` and `ldiv` (`docs/spec/stdlib.md`) are the first library functions to return structures (*tested*: `tests/stdlib/div`).
+
 ### Callbacks
 
 Library functions that take function pointers (`qsort`, `bsearch`, `atexit` and so on) take `__cdecl` function-pointer types. Passing a default-convention function is a compile error, E1071 (*tested*), so the application must declare its callback `__cdecl`.
@@ -192,5 +201,7 @@ gr-dos/libkitchen16 adds the formatted I/O, `strtod`, `difftime`, `<math.h>` and
 ## Known issues
 
 - With a `long long` right operand reached through a far pointer (any pointer in the compact and large models, or a `__far` one in the small model), the compiler calls `__I8ME`, `__U8ME`, `__I8DQE`, `__I8DRE`, `__U8DQE` and `__U8DRE` for `*`, `/` and `%`: the same registers, but the 8-byte operand at `ES:SI` (`*p * *q` loads `ES` from `q`'s segment; `a * *q` does `les si,...`). libc16 does not provide them yet, since no consumer needs them, so such a program fails to link rather than misbehave. Shifts are unaffected.
+
+- On the 8086 itself, `wcc`'s `int` division is a plain `idiv`, which cannot give the quotient -32768: `INT_MIN / 1` raises the divide error (INT 0), or under DOSBox-X's 8086 gives a wrong quotient and remainder. The 80186 and later give -32768. This is the compiler's and the processor's, not libc16's; `div` avoids it (`docs/spec/stdlib.md`), and `long` division (`__I4D`) is not affected.
 
 - wcc writes the absolute path of the source file into each object's module name, so `LIBC16.LIB` depends on the checkout directory and is not yet reproducible across paths. Its translator comment also names the Sybase Open Watcom Public License. Neither reaches a linked program.
