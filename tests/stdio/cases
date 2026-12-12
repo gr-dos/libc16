@@ -17,4 +17,6 @@ freopen 0 freopen
 tmpnam  0 tmpnam
 tmpfile 0 tmpfile
 tmpexit 0 tmpexit
-tmpchk  0 tmpchk
+
+# a floppy image for tmpfile's change of drive
+mount D TMPVOL
