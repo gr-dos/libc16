@@ -202,4 +202,6 @@ gr-dos/libkitchen16 adds the formatted I/O, `strtod`, `difftime`, `<math.h>` and
 
 - With a `long long` right operand reached through a far pointer (any pointer in the compact and large models, or a `__far` one in the small model), the compiler calls `__I8ME`, `__U8ME`, `__I8DQE`, `__I8DRE`, `__U8DQE` and `__U8DRE` for `*`, `/` and `%`: the same registers, but the 8-byte operand at `ES:SI` (`*p * *q` loads `ES` from `q`'s segment; `a * *q` does `les si,...`). libc16 does not provide them yet, since no consumer needs them, so such a program fails to link rather than misbehave. Shifts are unaffected.
 
+- On the 8086 itself, `wcc`'s `int` division is a plain `idiv`, which cannot give the quotient -32768: `INT_MIN / 1` raises the divide error (INT 0), or under DOSBox-X's 8086 gives a wrong quotient and remainder. The 80186 and later give -32768. This is the compiler's and the processor's, not libc16's; `div` avoids it (`docs/spec/stdlib.md`), and `long` division (`__I4D`) is not affected.
+
 - wcc writes the absolute path of the source file into each object's module name, so `LIBC16.LIB` depends on the checkout directory and is not yet reproducible across paths. Its translator comment also names the Sybase Open Watcom Public License. Neither reaches a linked program.

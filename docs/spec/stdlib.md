@@ -48,7 +48,7 @@ C89 7.10.6.2 and 7.10.6.4: the quotient and remainder of `numer / denom` togethe
     typedef struct { int quot; int rem; } div_t;
     typedef struct { long quot; long rem; } ldiv_t;
 
-The quotient is truncated toward zero and `quot * denom + rem == numer`, so `rem` has the sign of `numer`, in every case. A zero `denom`, and `INT_MIN` / -1 or `LONG_MIN` / -1, are undefined in C89: they may raise the divide-error trap (INT 0), as `/` does (`docs/spec/arith.md`), and do not corrupt memory.
+The quotient is truncated toward zero and `quot * denom + rem == numer`, so `rem` has the sign of `numer`, in every case. `div(INT_MIN, 1)` is `{INT_MIN, 0}`: the 8086's `idiv` cannot give the quotient -32768 (it raises the divide error, or under DOSBox-X's 8086 gives a wrong result; the 80186 and later can), so `div` returns `numer` itself when `denom` is 1. A zero `denom`, and `INT_MIN` / -1 or `LONG_MIN` / -1, are undefined in C89: they may raise the divide-error trap (INT 0), as `/` does (`docs/spec/arith.md`), and do not corrupt memory.
 
 They return the structure as `wcc` returns every structure from a `__cdecl` function (`docs/ABI.md`, "Structure return values"): through a static object in `DGROUP`, 4 bytes for `div` and 8 for `ldiv`, whose offset is in `AX`. `ldiv` links `__I4D` (`docs/spec/arith.md`); `div` links nothing.
 

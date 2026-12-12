@@ -1,7 +1,8 @@
 /* abs, labs, div and ldiv (docs/spec/stdlib.md): every sign combination,
  * small numerators, the extremes; quot * denom + rem == numer, with the
  * remainder's sign the numerator's; two results held at once, so each is
- * copied out of the function's static object before the next call. */
+ * copied out of the function's static object before the next call;
+ * div(INT_MIN, 1), which the 8086's idiv cannot compute. */
 
 #include <limits.h>
 #include <stdlib.h>
@@ -29,7 +30,9 @@ int main(void)
 
     for (i = 0; i < N(ns); i++)
         for (j = 0; j < N(ds); j++) {
-            if (ns[i] == INT_MIN && ds[j] == -1)
+            /* INT_MIN / -1 is undefined; INT_MIN / 1 is checked below,
+             * since the 8086's idiv (and so wcc's /) cannot give -32768 */
+            if (ns[i] == INT_MIN && (ds[j] == -1 || ds[j] == 1))
                 continue;
             a = div(ns[i], ds[j]);
             CHECK(a.quot == ns[i] / ds[j] && a.rem == ns[i] % ds[j]);
@@ -54,6 +57,8 @@ int main(void)
     a = div(7, -2);
     b = div(-7, -2);
     CHECK(a.quot == -3 && a.rem == 1 && b.quot == 3 && b.rem == -1);
+    a = div(INT_MIN, 1);
+    CHECK(a.quot == INT_MIN && a.rem == 0);
     la = ldiv(100000L, 7L);
     lb = ldiv(-100000L, 7L);
     CHECK(la.quot == 14285L && la.rem == 5L && lb.quot == -14285L && lb.rem == -5L);
