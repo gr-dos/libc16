@@ -34,6 +34,7 @@ void          __cdecl abort(void);
 int           __cdecl abs(int j);
 int           __cdecl atexit(void (__cdecl *func)(void));
 int           __cdecl atoi(const char *nptr);
+long          __cdecl atol(const char *nptr);
 void *        __cdecl calloc(size_t n, size_t size);
 div_t         __cdecl div(int numer, int denom);
 void          __cdecl exit(int status);
