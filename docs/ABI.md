@@ -73,6 +73,15 @@ Every public libc16 function is declared `__cdecl` in its header.
 - **Registers:** the callee may change `AX`, `BX`, `CX`, `DX` and `ES`, and must preserve `SI`, `DI`, `BP` and `SS`; in the small model it must also preserve `DS`. In the compact and large models `DS` is `DGROUP` on entry and the callee may change it. A default-convention caller saves `BX` and `CX` around a `__cdecl` call.
 - **Direction flag:** clear on entry and on return.
 
+### Structure return values
+
+Found by experiment (C90 coverage decision Q6), compiling `__cdecl` functions that return 1-, 2-, 3-, 4- and 8-byte structures, and calls of them, with the consumer flags in each model and reading `wdis -a` of our own objects:
+
+- **The callee** copies the value into a static object of its own in `DGROUP`, which `wcc` puts in `CONST` (writable, like the rest of `DGROUP` under DOS, and part of the program's image), and returns that object's offset in `AX`, whatever the structure's size: even a 1- or 4-byte structure does not come back in `AL`, `AX` or `DX:AX`. In the compact and large models it addresses the object through `SS`, which is `DGROUP`, so the offset is relative to `DGROUP` in every model; `DX` is not a segment.
+- **The caller** pops its arguments, then copies the structure from `DGROUP`:`AX` (`ss:[bx]` with far data) at once.
+
+So a structure-returning library function costs its own static object (the structure's size, in `CONST`), and it is not reentrant: an interrupt handler, or a `SIGINT` handler, that calls the same function between the callee's copy and the caller's can change the value the caller reads. C89 lets a signal handler call no library function but `signal` anyway. `div` and `ldiv` (`docs/spec/stdlib.md`) are the first library functions to return structures (*tested*: `tests/stdlib/div`).
+
 ### Callbacks
 
 Library functions that take function pointers (`qsort`, `bsearch`, `atexit` and so on) take `__cdecl` function-pointer types. Passing a default-convention function is a compile error, E1071 (*tested*), so the application must declare its callback `__cdecl`.

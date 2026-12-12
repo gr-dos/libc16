@@ -1,14 +1,14 @@
-# Spec: sorting, random numbers and abnormal termination
+# Spec: sorting, searching, integer arithmetic, random numbers and abnormal termination
 
 **Header:** `<stdlib.h>`  
-**Members:** `qsort`, `rand`, `srand`, `abort`, in each of the small, compact and large libraries (decision 11)  
+**Members:** `qsort`, `bsearch`, `rand`, `srand`, `abort`, `abs`, `labs`, `div`, `ldiv`, in each of the small, compact and large libraries (decision 11)  
 **Tests:** `tests/stdlib` (run by `tests/run-dos`, in every model)
 
 This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation.
 
 ## Sources
 
-- C89 7.10.5.2 (`qsort`), 7.10.2.1 and 7.10.2.2 (`rand`, `srand`) and 7.10.4.1 (`abort`).
+- C89 7.10.5.2 (`qsort`), 7.10.5.1 (`bsearch`), 7.10.6 (`abs`, `div`, `labs`, `ldiv`), 7.10.2.1 and 7.10.2.2 (`rand`, `srand`) and 7.10.4.1 (`abort`).
 - The generator's multiplier and increment, 1664525 and 1013904223: the linear congruential generator modulo 2³² that *Numerical Recipes in C* (2nd ed., section 7.1, "An Even Quicker Generator") gives, after Knuth's *The Art of Computer Programming*, vol. 2, section 3.2.1, whose theorem A says it has the full period 2³².
 - gr-dos/perl16's `docs/M3-RUNTIME-AUDIT.md`, section 7.10, on why the high bits are returned.
 - The Microsoft C 5.1 run-time library reference, for what `abort` prints and its exit code.
@@ -26,6 +26,31 @@ Sorts the array of `nmemb` elements of `size` bytes at `base` into ascending ord
 - **Memory.** No heap, and stack use that does not grow with `nmemb` or `size`: elements are exchanged in place, a byte or word at a time, so any `size` works.
 - **A `compar` that is not consistent** (for example one that returns arbitrary results) leaves the array in an unspecified order, but `qsort` still returns after a bounded number of calls, touches only the array, and leaves it a permutation of what it was.
 - The array is one object, inside one segment: `base` plus `nmemb * size` does not pass the end of its segment. With far data (compact and large) `base` is a far pointer, and the array need not be in `DGROUP`.
+
+## `void *bsearch(const void *key, const void *base, size_t nmemb, size_t size, int (__cdecl *compar)(const void *, const void *))`
+
+C89 7.10.5.1: searches the array of `nmemb` elements of `size` bytes at `base`, which is in ascending order by `compar`, for an element that compares equal to `*key`, and returns a pointer to it, or a null pointer if there is none.
+
+- `compar` is called with `key` as its first argument and a pointer to an element of the array as its second, as 7.10.5.1 requires, and returns a negative, zero or positive `int` as the key is less than, equal to or greater than the element.
+- If several elements compare equal to the key, which one is returned is unspecified.
+- `nmemb` of 0 returns a null pointer without calling `compar`.
+- At most ⌊log₂ `nmemb`⌋ + 1 calls of `compar`. No heap, constant stack.
+- With far data, `base` and the result are far pointers; the array is one object inside one segment, as for `qsort`.
+
+## `int abs(int j)`, `long labs(long j)`
+
+C89 7.10.6.1 and 7.10.6.3: the absolute value. The result for `INT_MIN` and `LONG_MIN`, which have none, is undefined in C89; libc16 returns `INT_MIN` and `LONG_MIN` (two's complement negation). Neither links any member or helper.
+
+## `div_t div(int numer, int denom)`, `ldiv_t ldiv(long numer, long denom)`
+
+C89 7.10.6.2 and 7.10.6.4: the quotient and remainder of `numer / denom` together, in a structure. `<stdlib.h>` defines
+
+    typedef struct { int quot; int rem; } div_t;
+    typedef struct { long quot; long rem; } ldiv_t;
+
+The quotient is truncated toward zero and `quot * denom + rem == numer`, so `rem` has the sign of `numer`, in every case. A zero `denom`, and `INT_MIN` / -1 or `LONG_MIN` / -1, are undefined in C89: they may raise the divide-error trap (INT 0), as `/` does (`docs/spec/arith.md`), and do not corrupt memory.
+
+They return the structure as `wcc` returns every structure from a `__cdecl` function (`docs/ABI.md`, "Structure return values"): through a static object in `DGROUP`, 4 bytes for `div` and 8 for `ldiv`, whose offset is in `AX`. `ldiv` links `__I4D` (`docs/spec/arith.md`); `div` links nothing.
 
 ## `int rand(void)`, `void srand(unsigned seed)`
 
@@ -52,11 +77,14 @@ First, if a `SIGABRT` handler is set, `abort` resets the disposition to `SIG_DFL
 ## Constraints
 
 - Both are `__cdecl` (`docs/ABI.md`). 8086 instructions only.
-- `qsort` links no other member: in particular no heap and no 32-bit helper.
+- `qsort` and `bsearch` link no other member: in particular no heap and no 32-bit helper. Neither links the other.
+- `abs`, `labs` and `div` link nothing; `ldiv` links `__I4D`.
 - `atexit` is specified with `exit` in `docs/spec/startup.md`, since they share the termination table.
 
 ## Tests
 
 `tests/stdlib/qsort` sorts `int`s, 7-byte records and 300-byte records: empty, one, two and 1,000 elements; sorted, reversed, all equal, few distinct values and pseudo-random. It checks that each result is ordered and a permutation of the input, that `compar` sees only pointers to elements, and the number of calls of `compar` against 3 *n* ⌈log₂ *n*⌉. An inconsistent `compar` must return with a permutation. `tests/stdlib/rand` checks `RAND_MAX`, the first values of the sequence with no `srand`, after `srand(1)`, `srand(0)`, `srand(12345)` and `srand(65535)` (computed on the host from the formula above), that `srand` with the same seed repeats them, and that 10,000 values are all from 0 to 32767 and spread over the range (each eighth of it gets 1,000 to 1,500) with both odd and even values.
+
+`tests/stdlib/bsearch` searches arrays of `int`s and 7-byte records of 0, 1, 2, 3 and 1,000 elements for every element and for keys before, between and after them, checking the result, that `compar` always gets the key first and an element of the array second, and the number of calls against ⌊log₂ *n*⌋ + 1. `tests/stdlib/div` checks `abs` and `labs` at 0, ±1 and the extremes (`INT_MIN` and `LONG_MIN` returned as they are), and `div` and `ldiv` for every sign combination, numerators smaller than denominators, the extremes, and `quot * denom + rem == numer`, with the results of two calls held at once to check that the caller copies each.
 
 `tests/stdlib/abort` registers an `atexit` function, makes handle 2 a file, calls `abort`, and checks its exit code and that the function did not run; `abortchk` then checks the file's contents. The `atexit` tests are listed in `docs/spec/startup.md`.

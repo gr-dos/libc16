@@ -1,10 +1,10 @@
 # Spec: number formatting and conversion
 
 **Headers:** `<libc16.h>`, `<stdlib.h>`  
-**Members:** `ultoa` (`libc16_ultoa`), `ltoa` (`libc16_ltoa`), `strtoul`, `strtol`, `atoi`, in each of the small, compact and large libraries (decision 11)  
+**Members:** `ultoa` (`libc16_ultoa`), `ltoa` (`libc16_ltoa`), `strtoul`, `strtol`, `atoi`, `atol`, in each of the small, compact and large libraries (decision 11)  
 **Tests:** `tests/format` (run by `tests/run-dos`, in every model)
 
-This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation. Decision 3 prefers the small helpers `libc16_ultoa` and `libc16_ltoa` to `printf` for simple formatting; they are libc16's own interface, not a standard one, so their names have the `libc16_` prefix. `strtoul`, `strtol` and `atoi` are C89's (7.10.1). `strftime` is in `docs/spec/time.md`.
+This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation. Decision 3 prefers the small helpers `libc16_ultoa` and `libc16_ltoa` to `printf` for simple formatting; they are libc16's own interface, not a standard one, so their names have the `libc16_` prefix. `strtoul`, `strtol`, `atoi` and `atol` are C89's (7.10.1). `strftime` is in `docs/spec/time.md`.
 
 ## `char *libc16_ultoa(unsigned long value, char *buf, int radix)`
 
@@ -41,7 +41,11 @@ C89 7.10.1.5, in the "C" locale. It reads the same subject sequence as `strtoul`
 
 C89 7.10.1.2: the value of the initial decimal number in `nptr`, read as `strtol(nptr, NULL, 10)` would (white space, then an optional sign, then decimal digits), converted to `int`; 0 if there is none. `errno` is not changed. When the value does not fit in `int` the result is undefined in C89; libc16 returns the low 16 bits of the value read modulo 2^32.
 
+## `long atol(const char *nptr)`
+
+C89 7.10.1.3: as `atoi`, but converted to `long`: the value of the initial decimal number in `nptr`, read as `strtol(nptr, NULL, 10)` would; 0 if there is none. `errno` is not changed. When the value does not fit in `long` the result is undefined in C89; libc16 returns the value read modulo 2^32, as a `long`.
+
 ## Notes
 
-- All are `__cdecl` (`docs/ABI.md`). A program that uses only one links only that one; any of them may link the 32-bit multiply and divide helpers (`docs/spec/arith.md`). `strtoul`, `strtol` and `atoi` do not link the `<ctype.h>` table, and `strtoul` and `atoi` do not link each other; `strtol` may link `strtoul`.
+- All are `__cdecl` (`docs/ABI.md`). A program that uses only one links only that one; any of them may link the 32-bit multiply and divide helpers (`docs/spec/arith.md`). `strtoul`, `strtol`, `atoi` and `atol` do not link the `<ctype.h>` table, and `strtoul`, `atoi` and `atol` do not link each other or `strtol`; `strtol` may link `strtoul`.
 - Padding and field widths are left to the caller.
