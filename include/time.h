@@ -54,4 +54,10 @@ size_t      __cdecl strftime(char *s, size_t max, const char *format, const stru
 time_t      __cdecl time(time_t *t);
 void        __cdecl tzset(void);
 
+/* With LIBC16_KITCHEN16 defined, libkitchen16's part of this header
+ * (docs/ABI.md): its #include of this header is then a no-op. */
+#ifdef LIBC16_KITCHEN16
+#include <kitchen16/time.h>
+#endif
+
 #endif

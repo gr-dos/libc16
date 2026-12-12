@@ -42,7 +42,13 @@ compiler's types, both with plain C<char> unsigned (the default) and with
 C<-j> (signed): F<tests/abi/limits.c> compiles only if they do;
 
 =item * C<< <stdio.h> >> does not declare C<gets>: F<tests/abi/gets.c> does not
-compile.
+compile;
+
+=item * the C<LIBC16_KITCHEN16> opt-in, with the stub parts in F<tests/abi/k16>:
+C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
+(F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
+(F<k16lib.c>), in either order (F<k16first.c>); none without the macro
+(F<k16off.c>); and without the parts on the path F<k16opt.c> does not compile.
 
 =back
 
@@ -78,6 +84,12 @@ check("arithmetic helpers are $call calls", @helper_calls == 14 && !grep { $_ ne
 check('<limits.h> and <stddef.h> values, plain char unsigned', compile('limits'));
 check('<limits.h> and <stddef.h> values, plain char signed (-j)', compile('limits', '-j'));
 check('gets is not declared', !compile('gets'));
+my @k16 = ('-DLIBC16_KITCHEN16', '-Itests/abi/k16');
+check('LIBC16_KITCHEN16: the headers include the parts', compile('k16opt', @k16));
+check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k16lib', @k16));
+check('LIBC16_KITCHEN16: a part before its header', compile('k16first', @k16));
+check('without LIBC16_KITCHEN16 no part is included', compile('k16off', '-Itests/abi/k16'));
+check('LIBC16_KITCHEN16 without the parts does not compile', !compile('k16opt', '-DLIBC16_KITCHEN16'));
 
 exit $failed;
 
