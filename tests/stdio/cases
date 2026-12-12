@@ -12,6 +12,7 @@ putsget 0 putsget <GETCHAR.TXT
 rewind 0 rewind
 perror 0 perror
 perrchk 0 perrchk
+perrfre 0 perrfre
 fpos 0 fpos
 freopen 0 freopen
 tmpnam  0 tmpnam
