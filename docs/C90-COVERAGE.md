@@ -48,12 +48,12 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<signal.h>` | 7.7 | **Done** | only `SIGINT` (Ctrl-C) and `SIGABRT` (`abort`) arrive other than through `raise`, which C90 allows |
 | `<stdarg.h>` | 7.8 | **Done** | none (consumer-convention test since #52) |
 | `<stddef.h>` | 7.1.6 | **Done** | none (type sizes checked since #50) |
-| `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 22 in libc16, 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 9 missing, and `gets` unsupported (Q5); `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
+| `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 26 in libc16 (`puts`, `getchar`, `rewind` and `perror` since #53), 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 5 missing, and `gets` unsupported (Q5); `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
 | `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 15 in libc16, 2 (`atof`, `strtod`) in libkitchen16, 11 missing; `div_t`, `ldiv_t`, `MB_CUR_MAX` and `wchar_t` missing |
 | `<string.h>` | 7.11 | **Partial** | `strspn`, `strtok`, `strcoll` and `strxfrm` missing |
 | `<time.h>` | 7.12 | **Partial** | `clock`, `difftime`, `mktime`, `asctime`, `ctime`, `clock_t` and `CLOCKS_PER_SEC` missing |
 
-C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`. `<math.h>` is provided only by libkitchen16.
+C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left). `<math.h>` is provided only by libkitchen16.
 
 ## 3. Inventory by header
 
@@ -182,15 +182,15 @@ Functions:
 | `fprintf` `printf` `sprintf` `vfprintf` `vprintf` `vsprintf` | K | libkitchen16 `<kitchen16.h>`, S (`fmt.md`, `fmtio.md`) | Declared in `<kitchen16.h>`; `<stdio.h>` is to include them when the program opts in to libkitchen16 (§8.4, Q3). `%n` and `%p`, which C90 requires, are not supported yet; they are to be added to libkitchen16 (Q4, ticket K2). |
 | `fscanf` `scanf` `sscanf` | **K-planned** | none | libkitchen16's DESIGN lists `sscanf` as later work (for Tcl16) |
 | `fgetc` `fgets` `fputc` `fputs` `getc` `putc` `putchar` `ungetc` | Done | H L S T | `getc`, `putc` and `putchar` are both functions and macros |
-| `getchar` | **Missing** | none | Should be a macro over `fgetc(stdin)` plus a function member, like `putchar` (18 bytes small). |
+| `getchar` | Done | H L S T (`tests/stdio/putsget`) | A macro over `fgetc(stdin)` plus a function member (#53): 11, 14 and 16 bytes (small, compact, large). |
 | `gets` | **Unsupported** | none | **Decided (Q5):** deliberately excluded. Its interface cannot express the destination's capacity, so no call is safe (C11 removed it). Not a 1.00 gap; `fgets` is the replacement. |
-| `puts` | **Missing** | none | `fputs` to `stdout` plus `'\n'`. **Estimate:** about 40 bytes. Widely used, and a common replacement for `printf("%s\n")` when consumers drop `printf`. |
+| `puts` | Done | H L S T (`tests/stdio/putsget`) | `fputs` and `fputc('\n')` to `stdout`, so through its buffer if it has one (#53): 49, 58 and 62 bytes. |
 | `fread` `fwrite` | Done | H L S T | |
 | `fgetpos` `fsetpos` | **Missing** | none | Over `ftell` and `fseek` with `fpos_t` = `long`. **Estimate:** 20–40 bytes each. |
 | `fseek` `ftell` | Done | H L S T (`tests/stdio/seek`) | |
-| `rewind` | **Missing** | none | `fseek(fp, 0L, SEEK_SET)` plus `clearerr`. **Estimate:** about 20 bytes. |
+| `rewind` | Done | H L S T (`tests/stdio/rewind`) | `fseek(fp, 0L, SEEK_SET)`, then clears the error indicator even if the seek fails (#53): 26, 34 and 36 bytes; links `fseek` and `ftell`. |
 | `clearerr` `feof` `ferror` | Done | H L S T | functions and macros |
-| `perror` | **Missing** | none | `s`, `": "`, `strerror(errno)` and `"\n"` to `stderr` (handle 2). **Estimate:** 60–90 bytes; links `strerror` (37 bytes plus 274 of message data). |
+| `perror` | Done | H L S T (`tests/stdio/perror`) | Writes through `stderr` with `fputs`, not straight to handle 2, so it follows `stderr`'s pending buffered output and its redirection (#53): 83, 112 and 122 bytes plus 5 of data; links `fputs`, `stderr` and `strerror` (37 bytes plus 274 of message data). |
 
 ### 3.13 `<stdlib.h>` (7.10): Partial
 
@@ -321,7 +321,7 @@ These are kept separate from the C90 inventory. They are already in the headers,
 
 Every C90 function provided is its own member (`rand` and `srand` share their state as a communal variable, not through a member), and `tests/check-selective` proves that an unused member changes nothing. Every candidate in §3 can be its own member. The dependencies worth controlling:
 
-- `perror` links `strerror` and its 274-byte table. `assert` links `abort`. Neither should link `fputs` or the stream engine: writing to handle 2 directly (as `abort` does) keeps `FILE` out of programs that never use streams.
+- `perror` links `strerror` and its 274-byte table. `assert` links `abort` and writes to handle 2 directly (as `abort` does), linking no stream member (#51). `perror` was to do the same, but #53 writes through `stderr` with `fputs` instead: C89 7.9.10.4 writes to the stream, so a direct write would overtake `stderr`'s pending output when it is buffered and miss a `freopen` of it (#60). It links `fputs` and the `stderr` member, but not the buffering engine.
 - `getchar`, `puts`, `rewind` and `fgetpos`/`fsetpos` link only the stream members they call through.
 - `mktime` links `timecal` and the time zone members (`tzset`, 640 bytes plus `getenv`), as `localtime` does. `asctime` should not link `strftime` (808 bytes) just for names: share the two name tables in a member of their own if both need them, and measure.
 - **`tmpfile` (F3).** Programs that call `fclose` or `exit` but not `tmpfile` must not link name generation, tracking or deletion.

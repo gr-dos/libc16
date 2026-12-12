@@ -73,10 +73,14 @@ int    __cdecl fseek(FILE *fp, long offset, int origin);
 long   __cdecl ftell(FILE *fp);
 size_t __cdecl fwrite(const void *ptr, size_t size, size_t nmemb, FILE *fp);
 int    __cdecl getc(FILE *fp);
+int    __cdecl getchar(void);
+void   __cdecl perror(const char *s);
 int    __cdecl putc(int c, FILE *fp);
 int    __cdecl putchar(int c);
+int    __cdecl puts(const char *s);
 int    __cdecl remove(const char *path);
 int    __cdecl rename(const char *oldname, const char *newname);
+void   __cdecl rewind(FILE *fp);
 void   __cdecl setbuf(FILE *fp, char *buf);
 int    __cdecl setvbuf(FILE *fp, char *buf, int mode, size_t size);
 int    __cdecl ungetc(int c, FILE *fp);
@@ -87,6 +91,7 @@ int    __cdecl ungetc(int c, FILE *fp);
 /* Microsoft's, not C89's; a macro only */
 #define fileno(fp) ((fp)->_fd)
 #define getc(fp)    fgetc(fp)
+#define getchar()   fgetc(stdin)
 #define putc(c, fp) fputc(c, fp)
 #define putchar(c)  fputc(c, stdout)
 
