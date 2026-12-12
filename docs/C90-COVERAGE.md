@@ -50,10 +50,10 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<stddef.h>` | 7.1.6 | **Done** | none (type sizes checked since #50) |
 | `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 26 in libc16 (`puts`, `getchar`, `rewind` and `perror` since #53), 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 5 missing, and `gets` unsupported (Q5); `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
 | `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 22 in libc16 (`abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` since #54), 2 (`atof`, `strtod`) in libkitchen16, 5 missing; `MB_CUR_MAX` and `wchar_t` missing |
-| `<string.h>` | 7.11 | **Partial** | `strspn`, `strtok`, `strcoll` and `strxfrm` missing |
+| `<string.h>` | 7.11 | **Done** | none (`strspn`, `strtok`, `strcoll` and `strxfrm` since #55) |
 | `<time.h>` | 7.12 | **Partial** | `clock`, `difftime`, `mktime`, `asctime`, `ctime`, `clock_t` and `CLOCKS_PER_SEC` missing |
 
-C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left). `<math.h>` is provided only by libkitchen16.
+C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left); #55 `strspn`, `strtok`, `strcoll` and `strxfrm` (95, 16 left). `<math.h>` is provided only by libkitchen16.
 
 ## 3. Inventory by header
 
@@ -221,17 +221,17 @@ Functions:
 | `div` `ldiv` | Done | H L S T (`tests/stdlib/div`) | They return structures through a static object in `DGROUP` (`CONST`), as every `__cdecl` structure return does (Q6: `docs/ABI.md`, "Structure return values"). `div` returns `INT_MIN / 1` without `idiv`, which cannot give -32768 on the 8086 (#54): `div` 49, 51 and 51 bytes plus 4 of data; `ldiv` 71, 73 and 77 plus 8, and links `__I4D`. |
 | `mblen` `mbtowc` `wctomb` `mbstowcs` `wcstombs` | **Missing** | none | C locale, single byte: each byte is its own character and `wchar_t` holds its value. **Estimate:** 20–60 bytes each. Real multibyte encodings (DBCS code pages) are §8.3. |
 
-### 3.14 `<string.h>` (7.11): Partial
+### 3.14 `<string.h>` (7.11): Done (#55)
 
 | Function | Status | Evidence | Notes |
 |---|---|---|---|
 | `memcpy` `memmove` `memset` | Done | H L S T (`tests/string/copy`, `memperf`) | word at a time, in assembly |
 | `memchr` `memcmp` | Done | H L S T | |
 | `strcat` `strchr` `strcmp` `strcpy` `strcspn` `strerror` `strlen` `strncat` `strncmp` `strncpy` `strpbrk` `strrchr` `strstr` | Done | H L S T (`tests/string`) | `strerror` has a fixed table of 14 messages (274 bytes of data) |
-| `strspn` | **Missing** | none | the complement of `strcspn` (39 bytes). **Estimate:** about 40 bytes. |
-| `strtok` | **Missing** | none | One static pointer: near in small, far in compact and large. **Estimate:** 60–80 bytes. |
-| `strcoll` | **Missing** | none | `strcmp` in the C locale: a separate member that jumps to `strcmp`, so a program pays only when it calls it |
-| `strxfrm` | **Missing** | none | In the C locale, a bounded copy that returns `strlen(src)`. **Estimate:** about 40 bytes. |
+| `strspn` | Done | H L S T (`tests/string/tokens`) | 39, 43 and 43 bytes (small, compact, large; #55) |
+| `strtok` | Done | H L S T (`tests/string/tokens`) | One static pointer, 2 bytes of `_BSS` (4 with far data); not reentrant (#55): 120, 179 and 179 bytes, more than the estimate because each byte is tested against `delim` without linking `strspn` or `strcspn`. |
+| `strcoll` | Done | H L S T (`tests/string/coll`) | Calls `strcmp` (#55): 17, 25 and 27 bytes. |
+| `strxfrm` | Done | H L S T (`tests/string/coll`) | The identity copy, at most `n` bytes, returning `strlen(src)` (#55): 49, 63 and 63 bytes. |
 
 ### 3.15 `<time.h>` (7.12): Partial
 
