@@ -77,6 +77,10 @@ Every public libc16 function is declared `__cdecl` in its header.
 
 Library functions that take function pointers (`qsort`, `bsearch`, `atexit` and so on) take `__cdecl` function-pointer types. Passing a default-convention function is a compile error, E1071 (*tested*), so the application must declare its callback `__cdecl`.
 
+### Variadic functions
+
+`<stdarg.h>` is macros over the stack: `va_list` is `char *` (a far pointer with far data, into `SS`), and each argument takes its size rounded up to a whole word, the first at the lowest address. A variadic function takes all its arguments on the stack even with the default register convention, so the same macros work in a consumer's own variadic functions and in libc16's `__cdecl` ones, and a `va_list` can be passed from either kind to either kind. `char` and `short` arguments arrive as `int`; a structure is passed by value in its rounded size (a 3-byte structure takes 4 bytes). As C89 7.8.1.2 requires, `va_arg`'s type must become a pointer type when `*` is appended, so a function-pointer type needs a `typedef`. (*tested*: `tests/stdarg/varargs`, which reads `int`, `unsigned`, `long`, `unsigned long`, `long long`, promoted `char` and `short`, data and function pointers, and 3- and 6-byte structures, in every model.)
+
 ### setjmp and longjmp
 
 `jmp_buf` is 8 words in every model (`docs/spec/setjmp.md`): the return address's offset and segment (the segment is `CS` in the small and compact models), `SP` after `setjmp` returns, `BP`, `SI`, `DI`, `DS`, and a reserved word that `setjmp` sets to 0. `SS` is `DGROUP` and is not saved. `longjmp` returns through `setjmp` with those registers restored, `AX` = the value, and the direction flag clear.
@@ -169,6 +173,21 @@ Running programs (`docs/spec/process.md`) needs Exec (function 4Bh, `AL` = 0), W
 ## Segments
 
 The startup declares `dosseg` ordering. `DGROUP` holds the startup's 2-byte, paragraph-aligned `LIBC16_NULL`, `CONST`, `CONST2`, `_DATA`, the init table, the termination table, `_BSS`, `STACK` and the empty `LIBC16_STACK_END`, in that order. `LIBC16_NULL` has class `BEGDATA`, which `dosseg` puts first in `DGROUP` even when the linker sees the program's own objects, and their `DATA` segments, before the startup; so no object of the program is at offset 0, where a pointer to it would be a null pointer (*tested*: `tests/startup/check-null` on every test program's map, and `tests/startup/nullstr.c`, whose code ends at a paragraph). Being paragraph aligned, `LIBC16_NULL` starts `DGROUP`'s frame, so its bytes are at `DS:0000` rather than code or far data that precedes `DGROUP` (*tested*: `check-null`, and `tests/startup/nullodd.c`, whose code ends one byte past a paragraph). That changes what a near null-pointer write damages, not whether such a write is defined (`docs/spec/startup.md`, "Null pointer"). Without it, a program whose code ended at a paragraph had its first `CONST` object, or its first `_BSS` object if it had no constant data, at offset 0. In the small and compact models the startup's `LIBC16_CODE0` (class `BEGCODE`, paragraph aligned, 2 bytes) likewise comes first in the code segment, so no function is at offset 0 or 1 and no function pointer compares equal to a null pointer, `SIG_DFL` or `SIG_IGN` (*tested*: `check-null`, and `tests/startup/code0.c`, whose first function is the first code linked; `docs/spec/startup.md`, "Null function pointer"). The large model needs no reserve. A program with its own entry point gets no reserve (`docs/spec/startup.md`, "Programs without the startup"). wlink defines `_edata` (start of BSS) and `_end` (end of BSS); the startup's `___libc16_stack_top` labels the top of the stack, where the heap starts (*tested*).
+
+## Cross-library ABI (libkitchen16)
+
+gr-dos/libkitchen16 adds the formatted I/O, `strtod`, `difftime`, `<math.h>` and the `-fpc` helpers to programs that link libc16 (`docs/C90-COVERAGE.md` §8.4). It has no startup, allocator, streams or `errno` of its own: it is compiled against libc16's headers and calls libc16's members. libc16 never references a libkitchen16 symbol. What libkitchen16 relies on is therefore part of libc16's ABI:
+
+- **Conventions:** everything in this document: the consumer flags, the three models, `__cdecl` for public functions, symbol names, the registers a function may change, and `SS` = `DGROUP`.
+- **Headers:** `<_libc16.h>`, which every libkitchen16 header includes for its model check; and the guard macros `_LIBC16_SIZE_T` and `_LIBC16_TIME_T`, which libkitchen16's headers use to declare `size_t` and `time_t` exactly once, whichever header comes first.
+- **Types:** `size_t` (`unsigned`), `time_t` (`long`), `va_list` and its macros (above, "Variadic functions"; libkitchen16's `v` functions take a consumer's `va_list`), and `FILE`.
+- **`FILE`:** libkitchen16 uses `FILE *` only through libc16's functions (`fwrite`, `fgetc`, `ungetc`) and the `stdin` and `stdout` macros, which name `__libc16_stdin` and `__libc16_stdout`. It does not read the members itself. The layout in `<stdio.h>` is still ABI, because the `feof`, `ferror`, `clearerr` and `fileno` macros compile it into every program; and libkitchen16 must not start depending on it.
+- **`errno`:** an `int` variable, `_errno`, which libkitchen16 sets (`EDOM`, `ERANGE`) with the values in `<errno.h>`.
+- **Functions:** every public libc16 function, with the behaviour its spec gives; today libkitchen16 calls `fwrite`, `fgetc` and `ungetc`.
+- **Init and termination tables** (above, "Startup"): available to libkitchen16 members as to libc16's; libkitchen16 uses neither today.
+- **Symbols:** libc16 defines none of the compiler's floating-point helper names (`__FD*`, `__FS*`, `__I4FD`, `__U4FD` and so on), which are libkitchen16's, and none with libkitchen16's own prefixes.
+
+**Policy.** Before 1.00, any of these may change only together with a libkitchen16 change, and the release notes of both say so. From 1.00, they change only compatibly within a major version: new functions, types and macros may be added, but a type, layout, symbol, guard macro or documented behaviour above does not change, so a libkitchen16 built against 1.*x* works with every later 1.*y*. An incompatible change needs a new major version of libc16 and a matching libkitchen16 release.
 
 ## Known issues
 
