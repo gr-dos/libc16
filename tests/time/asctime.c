@@ -60,14 +60,14 @@ int main(int argc, char **argv)
 
     /* out of range */
     tm = mk(-1, -1, -1, -1, 12, -2000, 7);
-    CHECK(is(asctime(&tm), "??? ??? -1 -01:-01:-01 -100\n"));
+    CHECK(is(asctime(&tm), "??\? ??\? -1 -01:-01:-01 -100\n"));
     tm = mk(INT_MIN, INT_MIN, INT_MIN, INT_MIN, INT_MIN, INT_MIN, INT_MIN);
     s = asctime(&tm);
-    CHECK(is(s, "??? ???-32768 -32768:-32768:-32768 -30868\n"));
+    CHECK(is(s, "??\? ??\?-32768 -32768:-32768:-32768 -30868\n"));
     tm = mk(INT_MAX, INT_MAX, INT_MAX, INT_MAX, INT_MAX, INT_MAX, INT_MAX);
-    CHECK(is(asctime(&tm), "??? ???32767 32767:32767:32767 34667\n"));
+    CHECK(is(asctime(&tm), "??\? ??\?32767 32767:32767:32767 34667\n"));
     tm = mk(100, 100, 100, 100, -1, 100, -1);
-    CHECK(is(asctime(&tm), "??? ???100 100:100:100 2000\n"));
+    CHECK(is(asctime(&tm), "??\? ??\?100 100:100:100 2000\n"));
 
     /* the same array every time */
     tm = mk(0, 0, 0, 1, 0, 70, 4);
