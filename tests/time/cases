@@ -40,3 +40,6 @@ set TZ=EST5EDT
 mktimest 0 mktime est
 asctimes 0 asctime est
 set TZ=
+
+# clock (docs/spec/time.md); sets the DOS time to 23:59:59.50 and back
+ticks 0 ticks
