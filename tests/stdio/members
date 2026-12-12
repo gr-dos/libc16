@@ -12,3 +12,4 @@ putsget: bufexit bufhook bufio cstart doserr errno fdtab fflush fgetc fputc fput
 rewind: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgets fopen fputc fputs free fseek ftell malloc memcpy open read rewind setvbuf strcmp streams strlen ungetc unlink write
 perror: bufexit bufhook bufio close cstart doserr dup2 errno fdtab fflush fputs free malloc memcpy open perror setvbuf stderr strerror strlen write
 perrchk: close cstart doserr errno fdtab memcmp open read strlen
+fpos: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgetpos fgets fopen fputs free fseek fsetpos ftell malloc memcpy open read remove setvbuf strcmp streams strlen ungetc write
