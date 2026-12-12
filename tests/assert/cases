@@ -1,0 +1,5 @@
+# assert (docs/spec/assert.md)
+
+assertok 0 assertok
+assertf  3 assertf
+assertck 0 assertck

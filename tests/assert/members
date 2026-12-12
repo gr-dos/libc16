@@ -1,0 +1,6 @@
+# Each test program links only the members it calls: a true or
+# disabled assertion still links assert and abort, but no stream member.
+
+assertok: abort assert cstart
+assertf: abort assert atexit close cstart doserr errno fdtab open
+assertck: close cstart doserr errno fdtab memcmp open read strlen
