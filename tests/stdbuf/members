@@ -9,3 +9,4 @@ setvbuf: bufexit bufhook bufio close cstart doserr errno fclose fdopen fdtab ffl
 wcount: bufexit bufhook bufio close cstart doserr errno fclose fdtab filelen fmode fopen fputc fputs free fwrite i4d i4m malloc memcmp memcpy open read setbuf setvbuf streams strlen u4d write tmphook
 wfail: bufexit bufhook bufio close cstart doserr errno fclose fdtab fflush filelen fmode fopen fputc fputs free fseek ftell fwrite malloc memcmp memcpy open read setvbuf streams strlen write tmphook
 setbuf: bufexit bufhook bufio cstart doserr errno fdtab fputs memcpy setbuf stdout strlen write
+putsfail: bufhook close cstart doserr dup dup2 errno fdtab fputc fputs memcmp open puts read stdout strlen unlink write

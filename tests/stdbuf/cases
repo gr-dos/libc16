@@ -9,3 +9,4 @@ bufabrt 3 bufabrt
 bufchk  0 bufchk
 bufline 0 bufline
 setbuf  0 setbuf
+putsfail 0 putsfail
