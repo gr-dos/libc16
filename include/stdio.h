@@ -74,6 +74,7 @@ long   __cdecl ftell(FILE *fp);
 size_t __cdecl fwrite(const void *ptr, size_t size, size_t nmemb, FILE *fp);
 int    __cdecl getc(FILE *fp);
 int    __cdecl getchar(void);
+void   __cdecl perror(const char *s);
 int    __cdecl putc(int c, FILE *fp);
 int    __cdecl putchar(int c);
 int    __cdecl puts(const char *s);
