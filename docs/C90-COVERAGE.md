@@ -49,11 +49,11 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<stdarg.h>` | 7.8 | **Done** | none (consumer-convention test since #52) |
 | `<stddef.h>` | 7.1.6 | **Done** | none (type sizes checked since #50) |
 | `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 26 in libc16 (`puts`, `getchar`, `rewind` and `perror` since #53), 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 5 missing, and `gets` unsupported (Q5); `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
-| `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 15 in libc16, 2 (`atof`, `strtod`) in libkitchen16, 11 missing; `div_t`, `ldiv_t`, `MB_CUR_MAX` and `wchar_t` missing |
+| `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 22 in libc16 (`abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` since #54), 2 (`atof`, `strtod`) in libkitchen16, 5 missing; `MB_CUR_MAX` and `wchar_t` missing |
 | `<string.h>` | 7.11 | **Partial** | `strspn`, `strtok`, `strcoll` and `strxfrm` missing |
 | `<time.h>` | 7.12 | **Partial** | `clock`, `difftime`, `mktime`, `asctime`, `ctime`, `clock_t` and `CLOCKS_PER_SEC` missing |
 
-C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left). `<math.h>` is provided only by libkitchen16.
+C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left). `<math.h>` is provided only by libkitchen16.
 
 ## 3. Inventory by header
 
@@ -199,7 +199,7 @@ Types and macros:
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
 | `size_t` `NULL` `EXIT_FAILURE` `EXIT_SUCCESS` `RAND_MAX` | Done | H | `RAND_MAX` 32767 |
-| `div_t` `ldiv_t` | **Missing** | none | with `div` and `ldiv` |
+| `div_t` `ldiv_t` | Done | H T | with `div` and `ldiv` (#54) |
 | `wchar_t` | **Missing** | none | 7.10 requires it in `<stdlib.h>` too. `<stddef.h>`'s typedef needs a shared guard, as `size_t` has. |
 | `MB_CUR_MAX` | **Missing** | none | 1 in the C locale |
 
@@ -209,16 +209,16 @@ Functions:
 |---|---|---|---|
 | `atof` `strtod` | K | libkitchen16 `<kitchen16.h>`, S (`conv.md`) | Declared in `<kitchen16.h>`; `<stdlib.h>` is to include them on opt-in (§8.4). Correctly rounded. `strtod` adds 2,364 bytes and 704 of DGROUP to a small-model program. |
 | `atoi` | Done | H L S T (`tests/format/atoi`) | |
-| `atol` | **Missing** | none | `strtol(nptr, NULL, 10)` without changing `errno`. **Estimate:** about 20 bytes, plus `strtol` and `strtoul` (158 + 310 small); `atoi` (86 bytes) is the model. |
+| `atol` | Done | H L S T (`tests/format/atol`) | Reads the number itself, as `atoi` does, so it links neither `strtol` nor a helper; `errno` unchanged (#54): 128, 121 and 121 bytes (small, compact, large). |
 | `strtol` `strtoul` | Done | H L S T | C locale |
 | `rand` `srand` | Done | H L S T | fixed LCG, the same sequence in every model |
 | `calloc` `free` `malloc` `realloc` | Done | H L S T (`tests/heap`, `heapperf`) | Small model: the heap is in DGROUP. Compact and large: a far heap across segments, at most 65,530 bytes per block. `calloc` checks for overflow (tested). |
 | `abort` `atexit` `exit` | Done | H L S T (`tests/stdlib`, `tests/startup`) | `atexit` takes at least 32 functions (`atexit32`); `exit` writes pending stream output; `abort` raises `SIGABRT` and does not flush (7.10.4.1 allows that) |
 | `getenv` `system` | Done | H L S T (`tests/process`) | `system(NULL)` reports whether `COMSPEC` exists |
-| `bsearch` | **Missing** | none | The callback is `__cdecl` (decision 2, which already names it). **Estimate:** 60–90 bytes; `qsort` is 222. |
+| `bsearch` | Done | H L S T (`tests/stdlib/bsearch`) | `__cdecl` callback with the key first; at most ⌊log₂ *n*⌋ + 1 calls (#54): 81, 96 and 100 bytes. |
 | `qsort` | Done | H L S T | not stable; guaranteed *n* log *n* |
-| `abs` `labs` | **Missing** | none | **Estimate:** 10 and 20 bytes |
-| `div` `ldiv` | **Missing** | none | They return structures. For `__cdecl` functions returning a 4-byte (`div_t`) or 8-byte (`ldiv_t`) struct, how wcc passes the result must be found by experiment before the spec, in the small, compact and large models, the same way `docs/ABI.md` found the other calls (Q6, decided). The results go in `docs/ABI.md`, for every later function that returns a structure. `ldiv` uses `__I4D` (58 bytes). |
+| `abs` `labs` | Done | H L S T (`tests/stdlib/div`) | 14 and 27 bytes in every model (#54) |
+| `div` `ldiv` | Done | H L S T (`tests/stdlib/div`) | They return structures through a static object in `DGROUP` (`CONST`), as every `__cdecl` structure return does (Q6: `docs/ABI.md`, "Structure return values"). `div` returns `INT_MIN / 1` without `idiv`, which cannot give -32768 on the 8086 (#54): `div` 49, 51 and 51 bytes plus 4 of data; `ldiv` 71, 73 and 77 plus 8, and links `__I4D`. |
 | `mblen` `mbtowc` `wctomb` `mbstowcs` `wcstombs` | **Missing** | none | C locale, single byte: each byte is its own character and `wchar_t` holds its value. **Estimate:** 20–60 bytes each. Real multibyte encodings (DBCS code pages) are §8.3. |
 
 ### 3.14 `<string.h>` (7.11): Partial
