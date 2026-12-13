@@ -59,6 +59,11 @@ C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
 (F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
 (F<k16lib.c>), in either order (F<k16first.c>); none without the macro
 (F<k16off.c>); and without the parts on the path F<k16opt.c> does not compile;
+each header alone includes only its part and none of the other two
+headers, also when included twice (F<k16iso.c>, C<-DONLY=1> to 3), and the
+headers and parts in three mixed orders, some twice, declare each
+function with its exact type (F<k16mix.c>, C<-DORDER=1> to 3), both with
+and without C<-j>;
 without the macro, with the parts on the path, C<printf>, C<atof> and
 C<difftime> are each undeclared, every compiler message naming the
 function, and compile with it (F<k16neg.c>, C<-DCALL=1> to 3);
@@ -115,6 +120,17 @@ check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k1
 check('LIBC16_KITCHEN16: a part before its header', compile('k16first', @k16));
 check('without LIBC16_KITCHEN16 no part is included', compile('k16off', '-Itests/abi/k16'));
 check('LIBC16_KITCHEN16 without the parts does not compile', !compile('k16opt', '-DLIBC16_KITCHEN16'));
+# Each header alone includes its part only, twice is harmless, and mixed
+# orders agree; with and without -j.
+for my $j ([], ['-j']) {
+  my $how = @$j ? ', -j' : '';
+  my @hdr = ('<stdio.h>', '<stdlib.h>', '<time.h>');
+  check("LIBC16_KITCHEN16: $hdr[$_ - 1] includes its part only, twice$how",
+    compile_as("k16iso$_", 'k16iso', @k16, @$j, "-DONLY=$_")) for 1 .. 3;
+  check("LIBC16_KITCHEN16: headers and parts in order $_$how",
+    compile_as("k16mix$_", 'k16mix', @k16, @$j, "-DORDER=$_")) for 1 .. 3;
+}
+
 # Each function undeclared without the macro, for that reason alone: every
 # message of the compiler names it, one is "no prototype"; with the macro
 # the same source compiles.
