@@ -42,7 +42,7 @@ It holds one directory:
 | `libc16-0.01/VERSION` | the version |
 | `lib/LIBC16.LIB`, `lib/LIBC16C.LIB`, `lib/LIBC16L.LIB` | the library for the small, compact and large memory models |
 | `include/` | the public headers |
-| `docs/` | the ABI, design, provenance and per-function specs, and the similarity audit (`AUDIT.txt`) |
+| `docs/` | the ABI, design, C90 coverage, provenance and per-function specs, and the similarity audit (`AUDIT.txt`) |
 | `BUILD.txt` | the source revision, the pinned toolchain, the flags and how to rebuild |
 | `tools/fetch-watcom` | downloads and checks the pinned Open Watcom snapshot (not included) |
 | `LICENSE`, `README.md` | |

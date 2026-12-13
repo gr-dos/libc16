@@ -303,8 +303,8 @@ $(TOOLS): scripts/fetch-jwasm scripts/fetch-watcom $(wildcard patches/jwasm/*.pa
 # The release layout (README.md, "Using a release"), the same for a
 # release ZIP and a checkout: consumers point LIBC16_ROOT at either.
 STAGE := $(BUILD)/stage
-DOCS  := docs/ABI.md docs/CONSUMERS.md docs/DESIGN.md docs/LICENSE-PROVENANCE.md \
-	$(wildcard docs/spec/*.md)
+# Every document in docs/ and docs/spec/ ships (scripts/check-dist).
+DOCS  := $(wildcard docs/*.md docs/spec/*.md)
 HDRS  := $(wildcard include/*.h include/sys/*.h)
 
 stage: $(LIBS) $(HDRS) $(DOCS) VERSION LICENSE README.md scripts/fetch-watcom \
