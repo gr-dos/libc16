@@ -121,6 +121,29 @@ int main(void)
     CHECK(clock() == (clock_t)-1);
     CHECK(clock() == (clock_t)-1);
 
+    /* overflow is permanent: further midnight wraps (a last count above
+     * any real one), and the 16-bit day count's own wrap, never bring a
+     * result back */
+    for (i = 0; i < 3; i++) {
+        __libc16_clock_last = 0xFFFFFFFFUL;
+        CHECK(clock() == (clock_t)-1);
+    }
+    __libc16_clock_last = 0xFFFFFFFFUL;
+    __libc16_clock_days = 0xFFFE;       /* a wrap away from 0xFFFF */
+    __libc16_clock_start = (long)bios_ticks();
+    CHECK(clock() == (clock_t)-1);
+    __libc16_clock_last = 0xFFFFFFFFUL; /* and from 0 */
+    CHECK(clock() == (clock_t)-1);
+    CHECK(clock() == (clock_t)-1);
+    /* the transition by days alone: 25 wraps is past the limit */
+    __libc16_clock_days = 24;
+    __libc16_clock_last = 0xFFFFFFFFUL;
+    __libc16_clock_start = (long)bios_ticks();
+    CHECK(clock() == (clock_t)-1);
+    __libc16_clock_days = 0;            /* the state reset by hand */
+    __libc16_clock_last = bios_ticks();
+    CHECK(clock() >= 0);
+
     /* midnight: restart the state, set 23:59:59.50, wait for the wrap */
     date = get_date();
     now = get_time();

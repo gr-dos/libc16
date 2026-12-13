@@ -15,6 +15,12 @@ extern unsigned __cdecl __libc16_clock_days;
 #define DAY_TICKS 1573040L      /* 1800B0h: the BIOS count's day */
 #define MAX_TICKS 39098187L     /* the most ticks whose time fits a long */
 
+/* __libc16_clock_days once the time has overflowed: then clock returns -1
+ * for good, whatever the count does, and the days never wrap to 0. Below
+ * it, the days never pass MAX_TICKS / DAY_TICKS + 1, since each call
+ * counts at most one wrap and the call after 24 days sets it. */
+#define OVERFLOWED 0xFFFFu
+
 static unsigned long bios_ticks(void);
 #pragma aux bios_ticks = \
     "mov ax, 40h" \
@@ -31,13 +37,18 @@ clock_t __cdecl clock(void)
     unsigned long now = bios_ticks();
     long t;
 
+    if (__libc16_clock_days == OVERFLOWED)
+        return (clock_t)-1;
     if (now < __libc16_clock_last)
         __libc16_clock_days++;
     __libc16_clock_last = now;
     if (__libc16_clock_days > MAX_TICKS / DAY_TICKS)
-        return (clock_t)-1;
+        goto overflow;
     t = __libc16_clock_days * DAY_TICKS + (long)now - __libc16_clock_start;
     if (t > MAX_TICKS)
-        return (clock_t)-1;
+        goto overflow;
     return (clock_t)((unsigned long long)t * 65536000ULL / 1193182UL);
+overflow:
+    __libc16_clock_days = OVERFLOWED;
+    return (clock_t)-1;
 }
