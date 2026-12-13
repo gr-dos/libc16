@@ -56,7 +56,8 @@ check fails for C<unsigned int> (C<-DWRONG>);
 
 =item * every type in C<< <stdint.h> >> is exactly the one docs/spec/stdint.md
 names, and every limit and constant macro has the value and the promoted
-type C99 7.18 requires, usable in C<#if> (F<tests/abi/stdint.c>), with and
+type C99 7.18 requires, usable in C<#if>, the constant macros also with
+an argument that is itself a macro (F<tests/abi/stdint.c>), with and
 without C<-j> and with C<-za>; and the check fails for C<int16_t> as
 C<short>, for 65535 as C<unsigned> and for -32768 as C<int>
 (C<-DWRONG=1> to 3);

@@ -130,6 +130,29 @@ TYPE(c_imax, INTMAX_C(1), long long);
 TYPE(c_umax, UINTMAX_C(1), unsigned long long);
 CHECK(c_u64v, UINT64_C(0xFFFFFFFFFFFFFFFF) == UINT64_MAX);
 
+/* an argument that is a macro is expanded before the suffix is added
+ * (#88 F3): decimal, hexadecimal and octal */
+#define SECTORS 1024
+#define MASK    0xFFFF
+#define MODE    0644
+#define HUGE    0x7FFFFFFFFFFFFFFF
+TYPE(m_u16, UINT16_C(MASK), unsigned);
+TYPE(m_i32, INT32_C(SECTORS), long);
+TYPE(m_u32, UINT32_C(MODE), unsigned long);
+TYPE(m_i64, INT64_C(HUGE), long long);
+TYPE(m_u64, UINT64_C(SECTORS), unsigned long long);
+TYPE(m_imax, INTMAX_C(MODE), long long);
+TYPE(m_umax, UINTMAX_C(MASK), unsigned long long);
+TYPE(m_i8, INT8_C(SECTORS), int);
+TYPE(m_u8, UINT8_C(MODE), int);
+CHECK(m_values, UINT16_C(MASK) == 65535u && INT32_C(SECTORS) == 1024 && UINT32_C(MODE) == 420
+    && INT64_C(HUGE) == INT64_MAX && UINT64_C(SECTORS) == 1024 && INTMAX_C(MODE) == 420
+    && UINTMAX_C(MASK) == 65535 && INT8_C(SECTORS) == 1024 && UINT8_C(MODE) == 420);
+#if UINT32_C(SECTORS) != 1024 || UINT16_C(MASK) != 65535 || INT64_C(MODE) != 420 \
+    || UINTMAX_C(HUGE) != 9223372036854775807 || INT32_C(0x10) != 16
+#error constant macros of macros in #if
+#endif
+
 /* every limit can be used in #if */
 #if INT8_MIN != -128 || INT8_MAX != 127 || UINT8_MAX != 255
 #error 8-bit limits

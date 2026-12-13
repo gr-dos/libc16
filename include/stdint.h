@@ -119,16 +119,20 @@ typedef unsigned long long uintmax_t;
 #define WCHAR_MIN       0U
 #define WCHAR_MAX       UINT16_MAX
 
-/* Constants of the least types, after promotion. */
+/* Constants of the least types, after promotion. The suffix is pasted
+ * through a second macro, so that an argument that is itself a macro
+ * (UINT32_C(SECTORS)) is expanded first. */
+#define _LIBC16_PASTE(c, s)  _LIBC16_PASTE2(c, s)
+#define _LIBC16_PASTE2(c, s) c ## s
 #define INT8_C(c)    c
 #define UINT8_C(c)   c
 #define INT16_C(c)   c
-#define UINT16_C(c)  c ## U
-#define INT32_C(c)   c ## L
-#define UINT32_C(c)  c ## UL
-#define INT64_C(c)   c ## LL
-#define UINT64_C(c)  c ## ULL
-#define INTMAX_C(c)  c ## LL
-#define UINTMAX_C(c) c ## ULL
+#define UINT16_C(c)  _LIBC16_PASTE(c, U)
+#define INT32_C(c)   _LIBC16_PASTE(c, L)
+#define UINT32_C(c)  _LIBC16_PASTE(c, UL)
+#define INT64_C(c)   _LIBC16_PASTE(c, LL)
+#define UINT64_C(c)  _LIBC16_PASTE(c, ULL)
+#define INTMAX_C(c)  _LIBC16_PASTE(c, LL)
+#define UINTMAX_C(c) _LIBC16_PASTE(c, ULL)
 
 #endif
