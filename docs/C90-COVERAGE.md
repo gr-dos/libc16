@@ -46,7 +46,7 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<math.h>` | 7.5 | **K** | all of 7.5 is in libkitchen16 0.02; none in libc16 |
 | `<setjmp.h>` | 7.6 | **Done** | none |
 | `<signal.h>` | 7.7 | **Done** | only `SIGINT` (Ctrl-C) and `SIGABRT` (`abort`) arrive other than through `raise`, which C90 allows |
-| `<stdarg.h>` | 7.8 | **Done** | no test of a variadic function compiled with the default register convention (§7.3) |
+| `<stdarg.h>` | 7.8 | **Done** | none (consumer-convention test since #52) |
 | `<stddef.h>` | 7.1.6 | **Done** | none (type sizes checked since #50) |
 | `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 22 in libc16, 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 9 missing, and `gets` unsupported (Q5); `fpos_t`, `L_tmpnam` and `TMP_MAX` missing |
 | `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 15 in libc16, 2 (`atof`, `strtod`) in libkitchen16, 11 missing; `div_t`, `ldiv_t`, `MB_CUR_MAX` and `wchar_t` missing |
@@ -144,8 +144,8 @@ The borderline cases are `fabs`, `frexp`, `ldexp`, `modf`, `floor` and `ceil`, w
 
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
-| `va_list` | Done | H X | `char *`: near in small, far in compact and large. This is a **cross-library ABI**: libkitchen16's `v*printf` take it (§8.4). |
-| `va_start` `va_arg` `va_end` | Done | H X; used by `crt/open.c` | X (`-ms`, `-ml`): a default-convention variadic function receives all of its arguments on the stack, named ones included, so `&last` works. Arguments take 2-byte slots, and a `double` takes 8 (libkitchen16 `docs/ABI.md`). **Test gap:** no test program defines a variadic function compiled with the consumer flags (§7.3). |
+| `va_list` | Done | H X | `char *`: near in small, far in compact and large. This is a **cross-library ABI**: libkitchen16's `v*printf` take it (§8.4; `docs/ABI.md`, "Cross-library ABI", since #52). |
+| `va_start` `va_arg` `va_end` | Done | H T X (`tests/stdarg/varargs`); used by `crt/open.c` | X (`-ms`, `-ml`): a default-convention variadic function receives all of its arguments on the stack, named ones included, so `&last` works. Arguments take 2-byte slots, and a `double` takes 8 (libkitchen16 `docs/ABI.md`). `tests/stdarg/varargs` (#52) checks this in every model with integer, pointer and structure arguments, in default-convention and `__cdecl` functions. |
 
 ### 3.11 `<stddef.h>` (7.1.6): Done
 
@@ -344,7 +344,7 @@ Recorded measurements for each new member should be the ones `docs/CONSUMERS.md`
 | Gap | Suggested test |
 |---|---|
 | `<limits.h>` and `<stddef.h>` values were not checked | done (#50): `tests/abi/limits.c`, run by `tests/check-abi`; it was a compile-time check program, built with and without `-j`, in every model: `CHAR_MIN`, `CHAR_MAX`, `sizeof` of `size_t`, `ptrdiff_t` and `wchar_t`, `wchar_t` against `L'x'`, `offsetof` |
-| `<stdarg.h>` is used only inside the library (`crt/open.c`, `__cdecl`) | a default-convention variadic function in the test suite reading `int`, `long`, `long long`, a pointer and a `struct`, in every model |
+| `<stdarg.h>` was used only inside the library (`crt/open.c`, `__cdecl`) | done (#52): `tests/stdarg/varargs`, a default-convention variadic function reading `int`, `long`, `long long`, pointers and structures, in every model |
 | `fileno` and the `feof`/`ferror`/`getc`/`putc` macros against their functions | `#undef` tests that call the function forms |
 | `EOF` and out-of-range arguments to `<ctype.h>` with `-j` | covered for values; add a `-j` build if `char` signedness ever matters there |
 
@@ -422,7 +422,7 @@ The sequence is approved. Each one is small, has its own spec and tests in every
 3. Every core interface has a spec, a test run in all three models, and sizes per model recorded in `docs/CONSUMERS.md` or the spec. `tests/check-selective` and `check-8086` pass.
 4. The defect in §3.5 is fixed and its check is in `make test`.
 5. Every existing consumer pinned in `docs/CONSUMERS.md` builds against 1.00, unchanged or with documented changes. Adding members that a program does not use never changes its size (`tests/check-selective`). Changes to members it does use may change its size. Each such change is measured and explained per consumer and model, and a significant regression needs the maintainer's approval (F5).
-6. `docs/ABI.md` names the interfaces libkitchen16 depends on and the 1.00 policy for changing them.
+6. `docs/ABI.md` names the interfaces libkitchen16 depends on and the 1.00 policy for changing them (done: "Cross-library ABI", #52).
 7. This matrix is updated to 1.00 and shipped in the release's `docs/` (it is not staged yet: `Makefile` `DOCS`).
 
 ## 10. Decisions

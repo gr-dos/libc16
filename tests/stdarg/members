@@ -1,0 +1,4 @@
+# <stdarg.h> is macros only: the program links only what its own
+# arithmetic needs.
+
+varargs: cstart
