@@ -55,5 +55,11 @@ set TZ=EEE-24:59:59DDD
 mkteastd 0 mktime eastd
 set TZ=
 
+# mktime, asctime and ctime each alone, for what they link
+# (tests/time/members)
+mkonly 0 mkonly
+asconly 0 asconly
+ctonly 0 ctonly
+
 # clock (docs/spec/time.md); sets the DOS time to 23:59:59.50 and back
 ticks 0 ticks
