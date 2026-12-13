@@ -104,6 +104,18 @@ int main(void)
     set_drive(2);
     CHECK(!exists("TMP00011.$$$"));
 
+    /* freopen whose new open fails: the temporary file is closed and
+     * removed all the same, through the hook fclose uses, and its slot is
+     * free (#83, PR #80 F3) */
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00012.$$$"));
+    errno = 0;
+    CHECK(freopen("NODIR\\X.TXT", "w", fp) == NULL && errno == ENOENT);
+    CHECK(!exists("TMP00012.$$$"));
+    for (i = 0; i < 5; i++)
+        CHECK((fps[i] = fopen("PLAIN.TXT", "r")) != NULL);
+    for (i = 0; i < 5; i++)
+        CHECK(fclose(fps[i]) == 0);
+
     CHECK((plain = fopen("TMP00002.$$$", "r")) != NULL);
     CHECK(fgets(got, sizeof got, plain) != NULL && strcmp(got, "keep") == 0);
     CHECK(fclose(plain) == 0);
