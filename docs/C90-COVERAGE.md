@@ -230,7 +230,7 @@ Functions:
 | `memcpy` `memmove` `memset` | Done | H L S T (`tests/string/copy`, `memperf`) | word at a time, in assembly |
 | `memchr` `memcmp` | Done | H L S T | |
 | `strcat` `strchr` `strcmp` `strcpy` `strcspn` `strerror` `strlen` `strncat` `strncmp` `strncpy` `strpbrk` `strrchr` `strstr` | Done | H L S T (`tests/string`) | `strerror` has a fixed table of 14 messages (274 bytes of data) |
-| `strspn` | Done | H L S T (`tests/string/tokens`) | 39, 43 and 43 bytes (small, compact, large; #55) |
+| `strspn` | Done | H L S T (`tests/string/tokens`) | 39, 43 and 43 bytes (small, compact, large; #55); 39, 44 and 44 since #83, which subtracts offsets rather than pointers past 32767 (PR #75 F4) |
 | `strtok` | Done | H L S T (`tests/string/tokens`) | One static pointer, 2 bytes of `_BSS` (4 with far data); not reentrant (#55): 120, 179 and 179 bytes, more than the estimate because each byte is tested against `delim` without linking `strspn` or `strcspn`. |
 | `strcoll` | Done | H L S T (`tests/string/coll`) | Calls `strcmp` (#55): 17, 25 and 27 bytes. |
 | `strxfrm` | Done | H L S T (`tests/string/coll`) | The identity copy, at most `n` bytes, returning `strlen(src)` (#55): 49, 63 and 63 bytes; 46, 55 and 55 since #83 (PR #75 F2). |
