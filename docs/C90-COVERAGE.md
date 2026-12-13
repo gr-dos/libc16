@@ -146,18 +146,18 @@ The borderline cases are `fabs`, `frexp`, `ldexp`, `modf`, `floor` and `ceil`, w
 
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
-| `va_list` | Done | H X | `char *`: near in small, far in compact and large. This is a **cross-library ABI**: libkitchen16's `v*printf` take it (§8.4; `docs/ABI.md`, "Cross-library ABI", since #52). |
-| `va_start` `va_arg` `va_end` | Done | H T X (`tests/stdarg/varargs`); used by `crt/open.c` | X (`-ms`, `-ml`): a default-convention variadic function receives all of its arguments on the stack, named ones included, so `&last` works. Arguments take 2-byte slots, and a `double` takes 8 (libkitchen16 `docs/ABI.md`). `tests/stdarg/varargs` (#52) checks this in every model with integer, pointer and structure arguments, in default-convention and `__cdecl` functions. |
+| `va_list` | Done | H S X (`docs/ABI.md`, "Variadic functions") | `char *`: near in small, far in compact and large. This is a **cross-library ABI**: libkitchen16's `v*printf` take it (§8.4; `docs/ABI.md`, "Cross-library ABI", since #52). |
+| `va_start` `va_arg` `va_end` | Done | H S T X (`docs/ABI.md`, "Variadic functions"; `tests/stdarg/varargs`); used by `crt/open.c` | X (`-ms`, `-ml`): a default-convention variadic function receives all of its arguments on the stack, named ones included, so `&last` works. Arguments take 2-byte slots, and a `double` takes 8 (libkitchen16 `docs/ABI.md`). `tests/stdarg/varargs` (#52) checks this in every model with integer, pointer and structure arguments, in default-convention and `__cdecl` functions. |
 
 ### 3.11 `<stddef.h>` (7.1.6): Done
 
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
-| `NULL` | Done | H | `((void *)0)`, near or far as the model makes `void *` |
-| `offsetof` | Done | H T (`tests/dos/dos.c`) | |
-| `size_t` | Done | H | `unsigned` (16 bits) in every model; no object is larger than 64 KiB (`docs/ABI.md`) |
-| `ptrdiff_t` | Done | H | `int`. With far data, the difference of two pointers into one object larger than 32 KiB does not fit; 7.6.2 makes that undefined, as in Microsoft C. |
-| `wchar_t` | Done | H X | `unsigned short`, the same type as wcc's `L'x'` (X) |
+| `NULL` | Done | H S (`docs/ABI.md`, "Memory models") | `((void *)0)`, near or far as the model makes `void *` |
+| `offsetof` | Done | H S T (`tests/abi/limits.c`, `tests/dos/dos.c`) | |
+| `size_t` | Done | H S T | `unsigned` (16 bits) in every model; no object is larger than 64 KiB (`docs/ABI.md`) |
+| `ptrdiff_t` | Done | H S T | `int`. With far data, the difference of two pointers into one object larger than 32 KiB does not fit; 7.6.2 makes that undefined, as in Microsoft C. |
+| `wchar_t` | Done | H S T X | `unsigned short`, the same type as wcc's `L'x'` (X) |
 
 ### 3.12 `<stdio.h>` (7.9): Partial
 
