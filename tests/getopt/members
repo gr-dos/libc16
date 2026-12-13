@@ -1,0 +1,5 @@
+# Each test program links only the members it calls; getopt links the
+# stderr stream and fputs, for its messages, and no formatted output.
+
+goopts: bufhook close cstart doserr dup dup2 errno fdtab fflush fputs getopt memcmp open read stderr strcmp strlen unlink write
+goargs: args argv bufhook cstart doserr errno fdtab fputs getopt stderr strcmp strlen write
