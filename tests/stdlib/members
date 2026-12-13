@@ -11,3 +11,4 @@ atexitn: atexit cstart exit
 bsearch: bsearch cstart
 div: abs cstart div i4d i4m labs ldiv u4d
 mbchar: cstart mblen mbstowcs mbtowc memcmp memset wcstombs wctomb
+mbcharj: cstart mblen mbstowcs mbtowc memcmp memset wcstombs wctomb

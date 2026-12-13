@@ -191,6 +191,10 @@ $(TEST)/setjmp/setjmp.EXE: $(TEST)/setjmp/sjasm.obj
 $(TEST)/locale/lconvj.obj: tests/locale/lconv.c
 $(TEST)/locale/lconvj.obj: TCFLAGS += -j
 
+# mbcharj is tests/stdlib/mbchar.c built with plain char signed.
+$(TEST)/stdlib/mbcharj.obj: tests/stdlib/mbchar.c
+$(TEST)/stdlib/mbcharj.obj: TCFLAGS += -j
+
 # lmix links one translation unit built without -j and one with it.
 $(TEST)/locale/lmix.EXE: $(TEST)/locale/half/lmixj.obj
 $(TEST)/locale/half/lmixj.obj: TCFLAGS += -j
