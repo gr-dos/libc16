@@ -8,5 +8,5 @@ size_t __cdecl strlen(const char *s)
 
     while (*p != '\0')
         p++;
-    return p - s;
+    return (unsigned)p - (unsigned)s;
 }
