@@ -59,5 +59,29 @@ int main(void)
     w[1] = 256;
     memset(s, '#', sizeof s);
     CHECK(wcstombs(s, w, 4) == (size_t)-1 && s[0] == 'a');
+
+    /* boundaries: n of 0 writes nothing; an empty wide string stores
+     * only its null; an invalid wide character just past n is not
+     * reached; an invalid first one fails before anything is stored */
+    w[0] = 'a'; w[1] = 'b'; w[2] = 300; w[3] = 0;
+    memset(s, '#', sizeof s);
+    CHECK(wcstombs(s, w, 0) == 0 && memcmp(s, "####", 4) == 0);
+    CHECK(wcstombs(s, w, 2) == 2 && memcmp(s, "ab##", 4) == 0);
+    memset(s, '#', sizeof s);
+    CHECK(wcstombs(s, w, 3) == (size_t)-1 && memcmp(s, "ab##", 4) == 0);
+    w[0] = 0;
+    memset(s, '#', sizeof s);
+    CHECK(wcstombs(s, w, 4) == 0 && memcmp(s, "\0###", 4) == 0);
+    w[0] = 300;
+    memset(s, '#', sizeof s);
+    CHECK(wcstombs(s, w, 4) == (size_t)-1 && memcmp(s, "####", 4) == 0);
+    w[0] = 65535U;
+    CHECK(wcstombs(s, w, 1) == (size_t)-1 && s[0] == '#');
+
+    /* null pointers and empty input: no shift states, so 0 */
+    CHECK(mbtowc(NULL, "", 1) == 0);
+    CHECK(mblen(NULL, 0) == 0);
+    CHECK(mbtowc(NULL, NULL, 0) == 0);
+    CHECK(mblen("", 0) == -1);
     return done();
 }
