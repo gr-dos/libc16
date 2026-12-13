@@ -36,6 +36,8 @@ The headers are the same for every model. Including any of them with another mod
 
 Other flags that keep the memory model and the register convention may be added, such as GR-DOS's `-os -zp1 -j -ei` for its Microsoft C 5.1 sources. Every structure in libc16's headers has the same layout at any `-zp` (`struct find_t` is packed explicitly; the others have no padding at any packing), and only `<limits.h>` and `<locale.h>` depend on whether `char` is signed: plain `char` is unsigned unless the program is compiled with `-j`, which defines `__CHAR_SIGNED__`, and `CHAR_MIN` and `CHAR_MAX` follow it (0 and 255, or -128 and 127). `tests/check-abi` checks both. `localeconv`'s `char` members are `CHAR_MAX`, so under `-j` `<locale.h>` makes the name `localeconv` an object-like macro for a second member, whose structure holds 127 (calls, parenthesised calls and the function's address all name it) (`docs/spec/locale.md`; `tests/locale`, built both ways). `struct find_t`'s `attrib` is a plain `char`, but DOS sets only bits 0 to 5, so its value is the same either way.
 
+**Language modes.** The headers are for `wcc`'s default mode (C89 with Open Watcom's extensions, `__STDC_VERSION__` 199409), and work with `-za` (strict C89, which defines `_NO_EXT_KEYS`) and `-za99` (C99) too, each with and without `-j`: every public header, included twice in one file, compiles in all six combinations in every model (*tested*: `tests/check-abi`, `tests/abi/allhdrs.c`). The one exception is `<stdbool.h>`, which needs `_Bool` and so stops with an `#error` under `-za` (`docs/spec/stdbool.md`). The libraries themselves are built in the default mode; the mode a consumer picks changes only how its own code is compiled.
+
 ## Memory models
 
 | | small | compact | large |

@@ -73,6 +73,12 @@ prototypes from C<< <strings.h> >> alone, C<< <string.h> >> alone, both in
 either order, and both twice (F<tests/abi/strings.c>, C<-DORDER=1> to 5),
 and the check fails for a wrong type (C<-DWRONG>);
 
+=item * every public header, twice, compiles in one translation unit in
+wcc's default mode, with C<-za> (strict C89; C<< <stdbool.h> >> left out,
+as above) and with C<-za99>, each with and without C<-j>
+(F<tests/abi/allhdrs.c>), and that file includes every header in
+F<include> and F<include/sys>;
+
 =item * the C<LIBC16_KITCHEN16> opt-in, with the stub parts in F<tests/abi/k16>:
 C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
 (F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
@@ -151,6 +157,15 @@ my @strings = ('<strings.h> alone', '<strings.h> then <string.h>', '<string.h> t
 check("strcasecmp and strncasecmp prototypes: $strings[$_ - 1]", compile('strings', "-DORDER=$_")) for 1 .. 5;
 check('strcasecmp prototype check fails for a wrong type', !compile('strings', '-DORDER=1', '-DWRONG')
   && slurp("$out/strings.err") =~ /E1010: Type mismatch/);
+# Every public header, twice, in each of wcc's language modes, with plain
+# char either way; and the fixture names every header there is.
+my %listed = map { $_ => 1 } slurp("$dir/allhdrs.c") =~ /^#include <(\S+)>/mg;
+my @public = map { s{^include/}{}r } glob('include/*.h include/sys/*.h');
+check('allhdrs.c includes every public header and no other',
+  join(' ', sort @public) eq join(' ', sort keys %listed));
+check("every public header compiles together$_->[0]", compile('allhdrs', @{$_->[1]}))
+  for ['', []], [', plain char signed (-j)', ['-j']], [', strict C89 (-za)', ['-za']],
+    [', C99 (-za99)', ['-za99']], [', -za and -j', ['-za', '-j']], [', -za99 and -j', ['-za99', '-j']];
 my @k16 = ('-DLIBC16_KITCHEN16', '-Itests/abi/k16');
 check('LIBC16_KITCHEN16: the headers include the parts', compile('k16opt', @k16));
 check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k16lib', @k16));
