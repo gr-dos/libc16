@@ -10,3 +10,4 @@ coll   0 coll
 long   0 long
 strnlen 0 strnlen
 casecmp 0 casecmp
+strsonly 0 strsonly

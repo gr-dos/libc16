@@ -68,6 +68,11 @@ have their values in C<#if> (F<tests/abi/stdbool.c>), with and without
 C<-j>; with C<-za> the header stops at its own C<#error>; and the check
 fails when C<bool> is C<unsigned char> (C<-DWRONG>);
 
+=item * C<strcasecmp> and C<strncasecmp> have exactly their C<__cdecl>
+prototypes from C<< <strings.h> >> alone, C<< <string.h> >> alone, both in
+either order, and both twice (F<tests/abi/strings.c>, C<-DORDER=1> to 5),
+and the check fails for a wrong type (C<-DWRONG>);
+
 =item * the C<LIBC16_KITCHEN16> opt-in, with the stub parts in F<tests/abi/k16>:
 C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
 (F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
@@ -141,6 +146,11 @@ check('<stdbool.h> with -za stops at its #error', !compile('stdbool', '-za')
   && slurp("$out/stdbool.err") =~ /E1091: <stdbool.h> needs _Bool, which wcc does not have with -za/);
 check('<stdbool.h> check fails for unsigned char', !compile('stdbool', '-DWRONG')
   && slurp("$out/stdbool.err") =~ /E1020: Dimension cannot be 0 or negative/);
+my @strings = ('<strings.h> alone', '<strings.h> then <string.h>', '<string.h> then <strings.h>',
+  'both twice', '<string.h> alone');
+check("strcasecmp and strncasecmp prototypes: $strings[$_ - 1]", compile('strings', "-DORDER=$_")) for 1 .. 5;
+check('strcasecmp prototype check fails for a wrong type', !compile('strings', '-DORDER=1', '-DWRONG')
+  && slurp("$out/strings.err") =~ /E1010: Type mismatch/);
 my @k16 = ('-DLIBC16_KITCHEN16', '-Itests/abi/k16');
 check('LIBC16_KITCHEN16: the headers include the parts', compile('k16opt', @k16));
 check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k16lib', @k16));
