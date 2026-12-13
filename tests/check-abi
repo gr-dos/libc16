@@ -59,6 +59,9 @@ C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
 (F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
 (F<k16lib.c>), in either order (F<k16first.c>); none without the macro
 (F<k16off.c>); and without the parts on the path F<k16opt.c> does not compile;
+without the macro, with the parts on the path, C<printf>, C<atof> and
+C<difftime> are each undeclared, every compiler message naming the
+function, and compile with it (F<k16neg.c>, C<-DCALL=1> to 3);
 a program that includes the three headers and calls no part (F<k16none.c>),
 built with and without the macro and linked with LIBRARY alone, is the
 same program byte for byte.
@@ -112,6 +115,20 @@ check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k1
 check('LIBC16_KITCHEN16: a part before its header', compile('k16first', @k16));
 check('without LIBC16_KITCHEN16 no part is included', compile('k16off', '-Itests/abi/k16'));
 check('LIBC16_KITCHEN16 without the parts does not compile', !compile('k16opt', '-DLIBC16_KITCHEN16'));
+# Each function undeclared without the macro, for that reason alone: every
+# message of the compiler names it, one is "no prototype"; with the macro
+# the same source compiles.
+for my $call ([1, 'printf'], [2, 'atof'], [3, 'difftime']) {
+  my ($n, $fn) = @$call;
+  my $name = "k16neg$n";
+  my $failed = !compile_as($name, 'k16neg', '-Itests/abi/k16', "-DCALL=$n");
+  my @msgs = grep { /\S/ } split /\n/, slurp("$out/$name.err");
+  check("without LIBC16_KITCHEN16 $fn is not declared", $failed
+    && (grep { /W131: No prototype found for function '$fn'/ } @msgs)
+    && !(grep { !/'$fn'/ } @msgs));
+  check("with LIBC16_KITCHEN16 $fn is declared (control)",
+    compile_as($name, 'k16neg', @k16, "-DCALL=$n"));
+}
 check('LIBC16_KITCHEN16 adds nothing to a program that calls no part',
   compile_as('k16none0', 'k16none', '-Itests/abi/k16') && link_lib('k16none0')
   && compile_as('k16none1', 'k16none', @k16) && link_lib('k16none1')
