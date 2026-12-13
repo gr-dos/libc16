@@ -41,10 +41,12 @@ char *         __cdecl setlocale(int category, const char *locale);
 struct lconv * __cdecl localeconv(void);
 
 /* The char members are CHAR_MAX, which depends on whether plain char is
- * signed (-j): a program compiled with -j gets a structure of its own. */
+ * signed (-j): a program compiled with -j gets a structure of its own.
+ * The macro is object-like, so that a call, a parenthesised call and the
+ * function's address all name the function for the program's CHAR_MAX. */
 #ifdef __CHAR_SIGNED__
 struct lconv * __cdecl __libc16_localeconv_s(void);
-#define localeconv() __libc16_localeconv_s()
+#define localeconv __libc16_localeconv_s
 #endif
 
 #endif
