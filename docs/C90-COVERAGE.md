@@ -1,7 +1,7 @@
 # libc16 — C90 coverage audit
 
 **Issue:** gr-dos/libc16#48, the first task of the 1.00 tracking issue #47
-**Audited:** libc16 0.21 (`a67fab7`), libkitchen16 0.02, Open Watcom `2026-10-01-Build`, 2026-12-04
+**Audited:** libc16 0.21 (`a67fab7`), libkitchen16 0.02, Open Watcom `2026-10-01-Build`, 2026-12-04; libkitchen16's rows reconciled with its release 0.04 (2026-12-12, #83)
 **Status:** reviewed. The maintainer's decisions (§10) and review findings F1–F5 (PR #49) are incorporated. This is a scope and evidence audit. It does not claim that libc16 conforms to C90 as a hosted implementation, and it implements nothing.
 
 ## 1. Reference and method
@@ -31,7 +31,7 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | **K-planned** | belongs in the optional library and is not there yet |
 | **Unsupported** | deliberately not provided; reason given |
 
-**Naming.** Issue #47 calls the optional library `libkitchensink16`. The optional library already exists as **`gr-dos/libkitchen16`** (releases 0.01 and 0.02, 2026-11-18; libraries `LIBK16*.LIB`, headers `<math.h>` and `<kitchen16.h>`). It is the library #47 means (Q1, decided).
+**Naming.** Issue #47 calls the optional library `libkitchensink16`. The optional library already exists as **`gr-dos/libkitchen16`** (releases 0.01 and 0.02, 2026-11-18, then 0.03 and 0.04, 2026-12-12; libraries `LIBK16*.LIB`, headers `<math.h>` and `<kitchen16.h>`, and since 0.04 the parts `<kitchen16/stdio.h>`, `<kitchen16/stdlib.h>` and `<kitchen16/time.h>`, which `<kitchen16.h>` includes). It is the library #47 means (Q1, decided).
 
 ## 2. Summary
 
@@ -43,17 +43,19 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<float.h>` | 5.2.4.2.2 | **Done** | none (since #51; macros only, decision Q2) |
 | `<limits.h>` | 5.2.4.2.1 | **Done** | `CHAR_MIN` and `CHAR_MAX` follow `-j` since #50 (§3.5, §5.1) |
 | `<locale.h>` | 7.4 | **Done** | none: the C locale only (#58) |
-| `<math.h>` | 7.5 | **K** | all of 7.5 is in libkitchen16 0.02; none in libc16 |
+| `<math.h>` | 7.5 | **K** | all of 7.5 is in libkitchen16 (since 0.01); none in libc16 |
 | `<setjmp.h>` | 7.6 | **Done** | none |
 | `<signal.h>` | 7.7 | **Done** | only `SIGINT` (Ctrl-C) and `SIGABRT` (`abort`) arrive other than through `raise`, which C90 allows |
 | `<stdarg.h>` | 7.8 | **Done** | none (consumer-convention test since #52) |
 | `<stddef.h>` | 7.1.6 | **Done** | none (type sizes checked since #50) |
-| `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 28 in libc16 (`puts`, `getchar`, `rewind` and `perror` since #53, `fgetpos` and `fsetpos` since #57, `freopen` since #60, `tmpfile` and `tmpnam` since #61), 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, none missing, and `gets` unsupported (Q5) |
-| `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 27 in libc16 (`abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` since #54, the five multibyte functions since #58), and 2 (`atof`, `strtod`) in libkitchen16: none missing |
+| `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 31 in libc16 (`puts`, `getchar`, `rewind` and `perror` since #53, `fgetpos` and `fsetpos` since #57, `freopen` since #60, `tmpfile` and `tmpnam` since #61), 9 in libkitchen16 (formatted output, and since 0.04 the `scanf` family), none missing, and `gets` unsupported (Q5) |
+| `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 26 in libc16 (`abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` since #54, the five multibyte functions since #58), and 2 (`atof`, `strtod`) in libkitchen16: none missing |
 | `<string.h>` | 7.11 | **Done** | none (`strspn`, `strtok`, `strcoll` and `strxfrm` since #55) |
-| `<time.h>` | 7.12 | **Partial** | `difftime` (libkitchen16) missing |
+| `<time.h>` | 7.12 | **Partial** | `difftime` in libkitchen16 (since 0.04): none missing |
 
-C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left); #55 `strspn`, `strtok`, `strcoll` and `strxfrm` (95, 16 left); #56 `mktime`, `asctime` and `ctime` (98, 13 left); #57 `fgetpos` and `fsetpos` (100, 11 left); #58 `setlocale`, `localeconv` and the five multibyte functions (107, 4 left); #59 `clock` (108, 3 left); #60 `freopen` (109, 2 left); #61 `tmpnam` and `tmpfile` (111, none left). `<math.h>` is provided only by libkitchen16.
+C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left); #55 `strspn`, `strtok`, `strcoll` and `strxfrm` (95, 16 left); #56 `mktime`, `asctime` and `ctime` (98, 13 left); #57 `fgetpos` and `fsetpos` (100, 11 left); #58 `setlocale`, `localeconv` and the five multibyte functions (107, 4 left); #59 `clock` (108, 3 left); #60 `freopen` (109, 2 left); #61 `tmpnam` and `tmpfile` (111, none left). `<math.h>` is provided only by libkitchen16. libkitchen16 0.04 added `difftime`, `fscanf`, `scanf` and `sscanf` (34 in libkitchen16), so of the 146 only `gets` (Q5) is in neither library.
+
+**What "K" verifies.** A **K** row means the function is implemented, specified and tested in a released libkitchen16 (0.04 for `difftime`, the `scanf` family, `%n` and `%p`), built against a released libc16 (0.07). It does not by itself mean that libc16's `LIBC16_KITCHEN16` opt-in (#62) has been verified with that release: the opt-in is in no libc16 release yet, `tests/check-abi` tests it with stub parts, and no automated test yet builds a program with the real headers and libraries (#83, PR #82 F1).
 
 ## 3. Inventory by header
 
@@ -179,8 +181,8 @@ Functions:
 | `tmpnam` | Done | H L S T (`tests/stdio/tmpnam`) | `TMPnnnnn.$$$` in the current directory, skipping existing files and directories; `TMP` and `TEMP` not used (#61). 185, 225 and 227 bytes plus 15 of data, with the name generation `tmpfile` shares: over the 100–200 estimate with far data. |
 | `fclose` `fflush` `fopen` `setbuf` `setvbuf` | Done | H L S T (`tests/stdio`, `tests/stdbuf`) | Every stream starts unbuffered, `stdout` included, which 7.9.3 allows; `setvbuf` may be called at any time (an extension) |
 | `freopen` | Done | H L S T (`tests/stdio/freopen`) | Reopens in place, any stream including the standard ones, which keep handles 0, 1 and 2 while the lower handles are open; a null `path`, a bad mode, or a read mode on a stream without an input buffer (`stdout`, `stderr`, a stream with a `setvbuf` buffer) fail with `EINVAL` and change nothing; otherwise the old file is flushed and closed, failures ignored, and a failed open leaves the stream closed (#60). 140, 191 and 200 bytes (small, compact, large); it shares `fopen`'s mode parsing, now the member `fmode` (112, 122 and 122), so `fopen` went from 155, 181 and 185 bytes to 69, 97 and 103 plus `fmode`, 26 to 40 bytes more in all. |
-| `fprintf` `printf` `sprintf` `vfprintf` `vprintf` `vsprintf` | K | libkitchen16 `<kitchen16.h>`, S (`fmt.md`, `fmtio.md`) | Declared in `<kitchen16.h>`; `<stdio.h>` is to include them when the program opts in to libkitchen16 (§8.4, Q3). `%n` and `%p`, which C90 requires, are not supported yet; they are to be added to libkitchen16 (Q4, ticket K2). |
-| `fscanf` `scanf` `sscanf` | **K-planned** | none | libkitchen16's DESIGN lists `sscanf` as later work (for Tcl16) |
+| `fprintf` `printf` `sprintf` `vfprintf` `vprintf` `vsprintf` | K | libkitchen16 `<kitchen16/stdio.h>`, S (`fmt.md`, `fmtio.md`) | Declared in `<kitchen16/stdio.h>` (and through `<kitchen16.h>`); `<stdio.h>` includes it with `LIBC16_KITCHEN16` (§8.4, Q3; #62). `%n` and `%p`, which C90 requires, are supported since 0.04 (Q4, ticket K2): `%p` is `OOOO` with near data and `SSSS:OOOO` with far. |
+| `fscanf` `scanf` `sscanf` | K | libkitchen16 `<kitchen16/stdio.h>`, S (`scan.md`) | Since 0.04, with the C99 `v` forms. An integer-only `sscanf` links the same engine as `%lf` (4,956 bytes and 752 of DGROUP small, libkitchen16 DESIGN §8) and no `fpc` helper. |
 | `fgetc` `fgets` `fputc` `fputs` `getc` `putc` `putchar` `ungetc` | Done | H L S T | `getc`, `putc` and `putchar` are both functions and macros |
 | `getchar` | Done | H L S T (`tests/stdio/putsget`) | A macro over `fgetc(stdin)` plus a function member (#53): 11, 14 and 16 bytes (small, compact, large). |
 | `gets` | **Unsupported** | S T (`docs/spec/stdio.md`; `tests/check-abi`: not declared) | **Decided (Q5):** deliberately excluded. Its interface cannot express the destination's capacity, so no call is safe (C11 removed it). Not a 1.00 gap; `fgets` is the replacement. |
@@ -207,7 +209,7 @@ Functions:
 
 | Function | Status | Evidence | Notes |
 |---|---|---|---|
-| `atof` `strtod` | K | libkitchen16 `<kitchen16.h>`, S (`conv.md`) | Declared in `<kitchen16.h>`; `<stdlib.h>` is to include them on opt-in (§8.4). Correctly rounded. `strtod` adds 2,364 bytes and 704 of DGROUP to a small-model program. |
+| `atof` `strtod` | K | libkitchen16 `<kitchen16/stdlib.h>`, S (`conv.md`) | Declared in `<kitchen16/stdlib.h>` (and through `<kitchen16.h>`); `<stdlib.h>` includes it with `LIBC16_KITCHEN16` (§8.4; #62). Correctly rounded. `strtod` adds 2,364 bytes and 704 of DGROUP to a small-model program. |
 | `atoi` | Done | H L S T (`tests/format/atoi`) | |
 | `atol` | Done | H L S T (`tests/format/atol`) | Reads the number itself, as `atoi` does, so it links neither `strtol` nor a helper; `errno` unchanged (#54): 128, 121 and 121 bytes (small, compact, large). |
 | `strtol` `strtoul` | Done | H L S T | C locale |
@@ -240,7 +242,7 @@ Functions:
 | `NULL` `size_t` `time_t` `struct tm` | Done | H S | `time_t` is `long` seconds since 1970 UTC, which covers 1901–2038. DOS dates run from 1980 to 2107, and `time` returns -1 after 2038-01-19 (`docs/spec/time.md`). |
 | `clock_t` `CLOCKS_PER_SEC` | Done | H T | `long` and 1000 (#59) |
 | `clock` | Done | H L S T (`tests/time/ticks`) | **Decided (Q7), designed (F4) and done (#59):** elapsed milliseconds since start from the BIOS tick count, not processor time; read with interrupts off, never through INT 1Ah 00h; a midnight wrap is counted when the count goes down, so a call is needed in every BIOS day; ⌊*T* × 65,536,000 / 1,193,182⌋ in 64 bits; `(clock_t)-1` after 24.86 days; child processes included. 133, 137 and 143 bytes (small, compact, large), plus `clockini` (43 bytes and 10 of BSS, with its init-table entry), linked only by `clock`, and the 64-bit multiply and divide helpers. |
-| `difftime` | **K-planned** | none | It returns `double`, so it needs `-fpc` and the long-to-double helper. libc16 must not depend on libkitchen16, so it belongs there (§8). |
+| `difftime` | K | libkitchen16 `<kitchen16/time.h>`, S (`time.md`) | Since 0.04, exact for every pair; 232/248/264 bytes. It returns `double`, so it needs `-fpc`; libc16 must not depend on libkitchen16, so it belongs there (§8). `<time.h>` includes the part with `LIBC16_KITCHEN16` (#62). |
 | `mktime` | Done | H L S T (`tests/time/mktime`, under `TZ` unset and `EST5EDT`) | Normalises every member without overflow (the local time is kept as days and seconds), honours `tm_isdst`, returns -1 leaving `*tm` alone outside `time_t`'s range, and fills `*tm` itself rather than through `localtime` (#56): 705, 742 and 776 bytes (small, compact, large), more than the estimate, mostly 32-bit arithmetic; links `timecal`, `tzset` and the 32-bit helpers. |
 | `time` `gmtime` `localtime` | Done | H L S T (`tests/time`) | `localtime` follows `TZ` (`tzset`) |
 | `strftime` | Done | H L S T | every C90 conversion, C locale; 808 bytes plus 188 of data, small |
@@ -336,6 +338,9 @@ Recorded measurements for each new member should be the ones `docs/CONSUMERS.md`
 
 ### 7.2 libkitchen16 measurements to take
 
+Both were taken for libkitchen16 0.04 (its `docs/DESIGN.md` §8): an integer-only `printf` links everything `printf("%g")` does (5,570 bytes against 5,582 small) but no `fpc` helper, and an integer-only `sscanf` links the same as `%lf %e` (4,956 bytes and 752 of DGROUP against 4,964 and 720). Neither moves anything to libc16 (§8.4).
+
+
 - **Integer-only `printf`.** libkitchen16's size table measures `printf("%g")` (5,358 bytes small). It does not show whether a program that only formats integers and strings links the floating-point conversion and the `fpc` core. That is **unknown**. The measurement is still worth taking, to optimise libkitchen16, but whatever it shows, the standard formatter stays in libkitchen16 (decided, §8.4): libc16 does not get a competing reduced `printf`. The core's explicit conversion helpers, `libc16_ltoa` and `libc16_ultoa`, remain the small alternative.
 - **`sscanf`'s cost**, for libkitchen16's own optimisation: what an integer-only use (`%d %s %c %[`) links, compared with `%e %f %g`, which need `strtod` (2,364 bytes plus 704 DGROUP). The whole `scanf` family belongs in libkitchen16 whatever the result.
 
@@ -372,9 +377,9 @@ These need design but no FP: `freopen`, `tmpnam`, `tmpfile`.
 | FP arithmetic (`-fpc` helpers) | K (done) | 960 bytes for the first operation, 2,448 for all |
 | FP text conversion (`strtod`, `atof`, `%e %f %g`) | K (done) | 2,364 (`strtod`), 4,814 (`snprintf("%g")`) |
 | `<math.h>` | K (done) | 1,432 (`sqrt`) to 11,480 (`pow`) |
-| `difftime` | K-planned | returns `double` |
+| `difftime` | K (done, 0.04) | returns `double` |
 | formatted output | K (done) | All of it, integer-only uses included, whatever it costs (decided); measurements only guide libkitchen16 (§7.2) |
-| formatted input (`scanf` family) | K-planned | All of it, integer-only uses included (decided). `sscanf` is libkitchen16's next item. |
+| formatted input (`scanf` family) | K (done, 0.04) | All of it, integer-only uses included (decided) |
 | full locales, code pages, collation, DBCS multibyte | unsupported for 1.00 | DOS's country information is partial before DOS 3.3 (INT 21h 38h; 65h, extended information, is 3.3); a locale needs tables per code page |
 | wide-character I/O (`<wchar.h>`, `<wctype.h>`) | out of scope | Amendment 1 (1995), not C90 |
 | 8087 / `-fpi` emulator | unsupported | #47: no 8087 requirement; `-fpc` is the FP ABI |
@@ -384,10 +389,10 @@ These need design but no FP: `freopen`, `tmpnam`, `tmpfile`.
 1. libc16 never references a libkitchen16 symbol (libkitchen16 DESIGN §2 already says this). Therefore **any interface that takes or returns `double` goes to libkitchen16**, however simple (`difftime`, all of `<math.h>`, `atof`).
 2. libkitchen16 adds no startup, allocator, stream state or `errno` of its own. It uses libc16's `FILE`, `errno`, `va_list` and the termination table. libc16 0.16 kept `FILE`'s layout stable for exactly this reason. **`FILE`'s layout, `va_list` and `errno` are therefore cross-library ABI** and should be named as such in `docs/ABI.md`.
 3. Declarations stay in libkitchen16's headers, which libkitchen16 owns (Q3, decided). A program that links libkitchen16 opts in with the macro `LIBC16_KITCHEN16` (decided; given as `-DLIBC16_KITCHEN16` or a `#define` before the first libc16 header). libc16's `<stdio.h>` then includes libkitchen16's `<stdio.h>` declarations, and `<stdlib.h>` its `<stdlib.h>` declarations, so a C90 program needs no extra `#include`. Without the macro, the headers are as today and declare only what libc16 provides (DESIGN §4). Done in #62, for `<time.h>`'s part (`difftime`) too; `docs/ABI.md` ("The `LIBC16_KITCHEN16` opt-in") is the specification. Details:
-   - **Splitting `<kitchen16.h>`.** Today it declares both groups and includes `<stdio.h>` itself, so including it from `<stdlib.h>` would bring all of `<stdio.h>` with it. It should be split into one header per standard header. For example, `<kitchen16/stdio.h>` would hold the `printf` family and need `FILE`, `va_list` and `size_t`. `<kitchen16/stdlib.h>` would hold `strtod` and `atof`. When `difftime` is added, `<kitchen16/time.h>` would hold it and `<time.h>` would include it the same way. `<kitchen16.h>` keeps its name and must work exactly as it does today for existing programs (decided). It does that by including the parts, or, if that turns out to be impractical, by repeating their declarations; duplicate declarations of the same functions are valid C, as long as they stay identical.
+   - **Splitting `<kitchen16.h>`.** Done in libkitchen16 0.04 (ticket K3): the parts are `<kitchen16/stdio.h>`, `<kitchen16/stdlib.h>` and `<kitchen16/time.h>`, and `<kitchen16.h>` includes the three. As planned: before 0.04 it declared both groups and includes `<stdio.h>` itself, so including it from `<stdlib.h>` would bring all of `<stdio.h>` with it. It should be split into one header per standard header. For example, `<kitchen16/stdio.h>` would hold the `printf` family and need `FILE`, `va_list` and `size_t`. `<kitchen16/stdlib.h>` would hold `strtod` and `atof`. When `difftime` is added, `<kitchen16/time.h>` would hold it and `<time.h>` would include it the same way. `<kitchen16.h>` keeps its name and must work exactly as it does today for existing programs (decided). It does that by including the parts, or, if that turns out to be impractical, by repeating their declarations; duplicate declarations of the same functions are valid C, as long as they stay identical.
    - **Placement.** Each libc16 header includes its part at the end, after its own types are defined. The part's own `#include <stdio.h>` is then a no-op under the include guard.
    - **No link dependency.** This is a header-level opt-in only. libc16's library still references nothing of libkitchen16's. Defining the macro without libkitchen16's `include/` on the path fails to compile, visibly, because `-x` hides every other header.
-   - **Testing.** libc16's tests need a stub of the two part headers, so that the opt-in is tested without fetching libkitchen16. libkitchen16's own tests should include only standard headers with the macro defined.
+   - **Testing.** libc16's tests use stubs of the three parts (`tests/abi/k16`), so that the opt-in is tested without fetching libkitchen16; the real headers and libraries are exercised by an optional integration target only. libkitchen16's `tests/hdr` tests the opt-in against its own stubs until a libc16 release supports it.
 4. A function whose cheapest implementation needs no FP stays in libc16 even if it is "formatting-like" (`asctime`, `perror`, `assert`), provided it does not link the stream engine.
 5. **All standard formatted input and output is libkitchen16's** (decided): the `printf` and `scanf` families, integer-only uses included, whatever their measured size. libc16 does not provide a competing reduced standard formatter or scanner. Explicit conversion helpers with the `libc16_` prefix (`libc16_ltoa`, `libc16_ultoa`) remain appropriate in the core.
 
@@ -410,15 +415,15 @@ The sequence is approved. Each one is small, has its own spec and tests in every
 | 11 | `freopen` | stdio | moderate |
 | 12 | `tmpnam`, `tmpfile`, `L_tmpnam`, `TMP_MAX` (DOS 2.0 fallback); cleanup through a hook and the termination table, so `fclose` and `exit` users link none of it, with the common overhead measured (F3) | stdio | moderate |
 | 13 | `<stdio.h>` and `<stdlib.h>`: include libkitchen16's parts under `LIBC16_KITCHEN16` (§8.4), tested with stub parts | headers | with K3, so that the names agree. **Done** (#62), `<time.h>` too |
-| K1 | libkitchen16: `difftime`; `sscanf`, then `fscanf`/`scanf`; measure integer-only `printf` and `sscanf` to optimise the library (not to move them) | optional | separate repository; does not block core 1.00 |
-| K2 | libkitchen16: `%n` and `%p` in the `printf` family (`%p` as `SSSS:OOOO` with far data and `OOOO` in small is a proposal; specify it) | optional | completes 7.9.6.1 |
-| K3 | libkitchen16: split `<kitchen16.h>` into per-standard-header parts. `<kitchen16.h>` is not renamed and still works as today, including the parts or repeating them; a test includes it alone, and with the parts | optional | needed by ticket 13 |
+| K1 | libkitchen16: `difftime`; `sscanf`, then `fscanf`/`scanf`; measure integer-only `printf` and `sscanf` to optimise the library (not to move them) | optional | separate repository; does not block core 1.00. **Done** (libkitchen16 0.04) |
+| K2 | libkitchen16: `%n` and `%p` in the `printf` family (`%p` as `SSSS:OOOO` with far data and `OOOO` in small is a proposal; specify it) | optional | completes 7.9.6.1. **Done** (libkitchen16 0.04, as proposed) |
+| K3 | libkitchen16: split `<kitchen16.h>` into per-standard-header parts. `<kitchen16.h>` is not renamed and still works as today, including the parts or repeating them; a test includes it alone, and with the parts | optional | needed by ticket 13. **Done** (libkitchen16 0.04) |
 | P1 | after the C90 core: `<stdint.h>`, `<stdbool.h>`, `strnlen`, `strcasecmp`/`strncasecmp`, `getopt` | post-C90 | separate from C90 |
 
 ### 9.1 Acceptance criteria for core 1.00
 
 1. Every C90 header exists in the libc16 release tree, `<float.h>` included (Q2), except `<math.h>`, which libkitchen16 provides. With `LIBC16_KITCHEN16`, `<stdio.h>` and `<stdlib.h>` declare every C90 function in them that libkitchen16 provides (done: #62, with `<time.h>` and `difftime` too, matching libkitchen16's parts from K3; `tests/check-abi`).
-2. Every agreed core interface in §3 is **Done** in libc16, or listed as **Unsupported** with its reason in this document (as `gets` is). None remains **Missing**. Interfaces assigned to libkitchen16 are **K** in a released libkitchen16, or **K-planned** with a tracked libkitchen16 issue. Unfinished libkitchen16 work (`difftime`, the `scanf` family, `%n`/`%p`) does **not** block core 1.00 (F1).
+2. Every agreed core interface in §3 is **Done** in libc16, or listed as **Unsupported** with its reason in this document (as `gets` is). None remains **Missing**. Interfaces assigned to libkitchen16 are **K** in a released libkitchen16, or **K-planned** with a tracked libkitchen16 issue. Unfinished libkitchen16 work does **not** block core 1.00 (F1); since libkitchen16 0.04 none is left (`difftime`, the `scanf` family and `%n`/`%p` are **K**).
 3. Every core interface has a spec, a test run in all three models, and sizes per model recorded in `docs/CONSUMERS.md` or the spec. `tests/check-selective` and `check-8086` pass.
 4. The defect in §3.5 is fixed and its check is in `make test`.
 5. Every existing consumer pinned in `docs/CONSUMERS.md` builds against 1.00, unchanged or with documented changes. Adding members that a program does not use never changes its size (`tests/check-selective`). Changes to members it does use may change its size. Each such change is measured and explained per consumer and model, and a significant regression needs the maintainer's approval (F5).
@@ -430,7 +435,7 @@ The sequence is approved. Each one is small, has its own spec and tests in every
 - **Q1. Decided:** the optional library is `gr-dos/libkitchen16`. #47's list should be updated, because libkitchen16 already has the `printf` family, `strtod`/`atof` and `<math.h>`.
 - **Q2. Decided:** `<float.h>` ships in libc16. It describes the compiler, costs nothing at run time, and does not imply that the core provides floating-point arithmetic.
 - **Q3. Decided:** the declarations stay in libkitchen16's header, split if necessary. `<stdio.h>` and `<stdlib.h>` include them when the program defines an opt-in macro (§8.4; tickets 13 and K3). The macro is `LIBC16_KITCHEN16`. `<kitchen16.h>` keeps its name and its current behaviour.
-- **Q4. Decided:** `%n` and `%p` are to be added to libkitchen16 (ticket K2).
+- **Q4. Decided:** `%n` and `%p` are to be added to libkitchen16 (ticket K2). Done in libkitchen16 0.04.
 - **Q5. Decided:** `gets` is deliberately excluded and documented as unsupported, because its interface cannot express the destination's capacity. It is not a core 1.00 gap.
 - **Q6. Decided:** before `div` and `ldiv`, run structure-return experiments in the small, compact and large models, and record the results in `docs/ABI.md` for future structure-returning interfaces.
 - **Q7. Decided:** `clock` is elapsed time since program start from BIOS ticks, with `CLOCKS_PER_SEC` 1000 and about 55 ms granularity, subject to the F4 investigation (§3.15). Its initialisation is linked only by `clock`.
