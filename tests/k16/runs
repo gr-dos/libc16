@@ -1,0 +1,8 @@
+# libkitchen16 with libc16 (tests/k16/check; make check-k16)
+
+k16fmt  0 k16fmt
+k16fmtj 0 k16fmtj
+k16math 0 k16math
+k16umb  0 k16umb
+k16umbo 0 k16umbo
+k16hdr  0 k16hdr1

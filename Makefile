@@ -66,6 +66,13 @@ lib test audit:
 # The generated test data is checked once, before the models.
 test: check-gen
 
+# The optional integration with libkitchen16 (tests/k16/check): fetches
+# the pinned release, so it needs the network or K16_ZIP, and is not part
+# of test.
+check-k16: lib
+	tests/k16/fetch >/dev/null
+	set -e; for m in $(MODELS); do $(MAKE) --no-print-directory MODEL=$$m $@; done
+
 $(LIBS): FORCE
 	$(MAKE) --no-print-directory MODEL=$(word 2,$(subst /, ,$@)) lib
 
@@ -250,6 +257,12 @@ test: $(TEST_EXES) $(PLUS_EXES) $(SUITE_EXES) $(OWNENT)
 	  tests/run-dos $(TEST)/$$s tests/$$s/cases; \
 	done
 
+# The optional integration with libkitchen16, for this model.
+check-k16: $(LIB) $(TEST)/support/testio.obj
+	@echo '=== libkitchen16, model $(MODEL)'
+	. ./$(TOOLS) && PATH=$$WATCOM/binl64:$$PATH && \
+	  tests/k16/check $(MODEL) $(LIB) $(TEST)/support/testio.obj $(TEST)/k16 $(TCFLAGS)
+
 # The similarity audit (decision 6) against the DOS runtime library and the
 # math library of the same model in the pinned Open Watcom snapshot, and its
 # loose DOS objects. Only scores are printed.
@@ -325,5 +338,5 @@ check-gen:
 
 FORCE:
 
-.PHONY: all lib test audit stage install dist src clean check-gen FORCE
+.PHONY: all lib test audit stage install dist src clean check-gen check-k16 FORCE
 .DELETE_ON_ERROR:
