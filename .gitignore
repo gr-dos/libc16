@@ -1,1 +1,3 @@
 /build/
+# wcc writes NAME.err to the current directory when no -fr is given
+/*.err

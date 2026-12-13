@@ -34,11 +34,12 @@ esac
 mkdir -p "$out"
 failed=0
 
-# compile NAME SOURCE FLAGS...: OUT/NAME.obj, as a consumer of both
+# compile NAME SOURCE FLAGS...: OUT/NAME.obj, as a consumer of both;
+# any diagnostics go to OUT/NAME.err, not the current directory
 compile() {
   name=$1 src=$2
   shift 2
-  wcc "$@" -I"$k16/include" -fpc -fo="$out/$name.obj" "$root/tests/k16/$src.c"
+  wcc "$@" -I"$k16/include" -fpc -fo="$out/$name.obj" -fr="$out/$name.err" "$root/tests/k16/$src.c"
 }
 
 # link NAME LIBRARIES...: OUT/NAME.EXE with the test support object
