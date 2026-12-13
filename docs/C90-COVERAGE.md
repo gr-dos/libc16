@@ -233,7 +233,7 @@ Functions:
 | `strspn` | Done | H L S T (`tests/string/tokens`) | 39, 43 and 43 bytes (small, compact, large; #55) |
 | `strtok` | Done | H L S T (`tests/string/tokens`) | One static pointer, 2 bytes of `_BSS` (4 with far data); not reentrant (#55): 120, 179 and 179 bytes, more than the estimate because each byte is tested against `delim` without linking `strspn` or `strcspn`. |
 | `strcoll` | Done | H L S T (`tests/string/coll`) | Calls `strcmp` (#55): 17, 25 and 27 bytes. |
-| `strxfrm` | Done | H L S T (`tests/string/coll`) | The identity copy, at most `n` bytes, returning `strlen(src)` (#55): 49, 63 and 63 bytes. |
+| `strxfrm` | Done | H L S T (`tests/string/coll`) | The identity copy, at most `n` bytes, returning `strlen(src)` (#55): 49, 63 and 63 bytes; 46, 55 and 55 since #83 (PR #75 F2). |
 
 ### 3.15 `<time.h>` (7.12): Partial
 
