@@ -9,7 +9,7 @@
 
 FILE * __cdecl freopen(const char *path, const char *mode, FILE *fp)
 {
-    int oflag, fd, old = fp->_fd;
+    int oflag, fd, home;
     unsigned char flag;
 
     /* Nothing changes unless path and mode will do. */
@@ -37,16 +37,19 @@ invalid:
     fp->_cnt = 0;
     if ((fd = open(path, oflag, S_IREAD | S_IWRITE)) == -1)
         return NULL;
-    /* A stream on handle 0, 1 or 2 (stdin, stdout, stderr) keeps it even
-     * if DOS gave a lower one that was free, unless that handle is now
-     * another file's (the stream was closed and its handle reused). */
-    if ((unsigned)old < 3 && fd != old && DOS_FAILED(__libc16_dos_devinfo(old))) {
-        int moved = dup2(fd, old);
+    /* stdin, stdout and stderr go on handle 0, 1 and 2 even if DOS gave
+     * a lower one that was free, unless that handle is now another file's
+     * (the stream was closed and its handle reused). The stream is known
+     * by its FILE, not by the handle it had, so one reopened on another
+     * handle while its own was taken goes back once that is free. */
+    home = __libc16_stdhome(fp);
+    if (home >= 0 && fd != home && DOS_FAILED(__libc16_dos_devinfo(home))) {
+        int moved = dup2(fd, home);
 
         (void)close(fd);
         if (moved != 0)
             return NULL;        /* errno from dup2; the stream closed */
-        fd = old;
+        fd = home;
     }
     fp->_fd = fd;
     fp->_flag = flag;

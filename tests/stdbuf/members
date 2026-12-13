@@ -11,4 +11,4 @@ wfail: bufexit bufhook bufio close cstart doserr errno fclose fdtab fflush filel
 setbuf: bufexit bufhook bufio cstart doserr errno fdtab fputs memcpy setbuf stdout strlen write
 putsfail: bufhook close cstart doserr dup dup2 errno fdtab fputc fputs memcmp open puts read stdout strlen unlink write
 perrfail: bufhook cstart doserr errno fdtab fputs perror stderr strerror strlen write
-frefail: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab fflush fgetc fmode fopen fputs free freopen malloc memcpy open read setvbuf streams strlen tmphook unlink write
+frefail: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab fflush fgetc fmode fopen fputs free freopen malloc memcpy open read setvbuf stdhome streams strlen tmphook unlink write

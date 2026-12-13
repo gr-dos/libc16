@@ -83,6 +83,11 @@ extern void (*__libc16_tmpdel)(FILE *fp);
 extern char __libc16_tmps[STREAMS][FILENAME_MAX];
 void __libc16_tmpdone(void);
 
+/* crt/stdhome.asm: 0, 1 or 2 if fp is stdin, stdout or stderr (the
+ * handle freopen puts it on), -1 otherwise; it refers to the three
+ * streams weakly, so it links none of them. */
+int __cdecl __libc16_stdhome(FILE *fp);
+
 /* Set by crt/bufexit.asm once the termination table has flushed the
  * streams: no stream gets a buffer after that. */
 extern unsigned char __libc16_bufdone;
