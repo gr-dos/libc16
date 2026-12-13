@@ -5,7 +5,10 @@
  * option, ':' as an option, and a missing argument, with and without
  * messages (opterr, a leading ':'), and the messages themselves, read
  * back from a file put on handle 2; a byte from 80h as an option; and a
- * restart in the middle of a cluster. */
+ * restart in the middle of a cluster. Then (#88 F5) an empty optstring,
+ * an empty argument (a non-null optarg), an unknown option inside a
+ * cluster, 0xFF returned as 255, valid options with opterr 0, and calls
+ * after -1, with and without a restart. */
 
 #include <fcntl.h>
 #include <io.h>
@@ -29,6 +32,11 @@ static char *last[] = { "PROG", "-a", "-b", NULL };
 static char *inner[] = { "PROG", "-ab", NULL };
 static char *high[] = { "PROG", "-\xe9", NULL };
 static char *abc[] = { "PROG", "-abc", NULL };
+static char *empty[] = { "PROG", "-b", "", "-b", NULL };
+static char *mid[] = { "PROG", "-azb", "-a", NULL };
+static char *ff[] = { "PROG", "-\xff", NULL };
+static char *after[] = { "PROG", "-a", "--", "-b", "file", NULL };
+static char *quiet[] = { "PROG", "-a", "-bx", NULL };
 
 static int next(char **v, int argc, const char *opts)
 {
@@ -43,7 +51,9 @@ int main(void)
         "PROG: invalid option -- z\n"
         "PROG: invalid option -- :\n"
         "PROG: option requires an argument -- b\n"
-        "PROG: option requires an argument -- b\n";
+        "PROG: option requires an argument -- b\n"
+        "PROG: invalid option -- a\n"
+        "PROG: invalid option -- z\n";
 
     /* the initial values */
     CHECK(optind == 1 && opterr == 1 && optarg == NULL);
@@ -121,6 +131,18 @@ int main(void)
     CHECK(next(last, ARGC(last), ":ab:") == 'a');
     CHECK(next(last, ARGC(last), ":ab:") == ':' && optopt == 'b' && optind == 3);
 
+    /* an empty optstring: every option is unknown */
+    optind = 0;
+    CHECK(next(last, ARGC(last), "") == '?' && optopt == 'a' && optind == 2);
+
+    /* an unknown option inside a cluster, and the valid ones after it */
+    optind = 0;
+    CHECK(next(mid, ARGC(mid), "ab") == 'a' && optind == 1);
+    CHECK(next(mid, ARGC(mid), "ab") == '?' && optopt == 'z' && optind == 1);
+    CHECK(next(mid, ARGC(mid), "ab") == 'b' && optind == 2);
+    CHECK(next(mid, ARGC(mid), "ab") == 'a' && optind == 3);
+    CHECK(next(mid, ARGC(mid), "ab") == -1);
+
     CHECK(fflush(stderr) == 0);
     CHECK(dup2(saved, 2) == 0 && close(saved) == 0);
     CHECK((fd = open("MSGS.TXT", O_RDONLY | O_BINARY)) >= 0);
@@ -141,5 +163,32 @@ int main(void)
     CHECK(next(abc, ARGC(abc), "abc") == 'c' && next(abc, ARGC(abc), "abc") == -1);
     optind = 1;
     CHECK(next(abc, ARGC(abc), "abc") == 'a');
+    /* a required argument may be empty: optarg is "", not null */
+    optind = 0;
+    CHECK(next(empty, ARGC(empty), "b:") == 'b' && optarg == empty[2] && *optarg == '\0' && optind == 3);
+    CHECK(next(empty, ARGC(empty), "b:") == '?' && optarg == NULL && optind == 4);
+
+    /* 0xFF is 255, not -1 */
+    optind = 0;
+    CHECK(next(ff, ARGC(ff), "\xff") == 255 && optopt == 255);
+
+    /* valid options with opterr 0: the same results */
+    opterr = 0;
+    optind = 0;
+    CHECK(next(quiet, ARGC(quiet), "ab:") == 'a');
+    CHECK(next(quiet, ARGC(quiet), "ab:") == 'b' && strcmp(optarg, "x") == 0);
+    CHECK(next(quiet, ARGC(quiet), "ab:") == -1 && optind == 3);
+    opterr = 1;
+
+    /* after -1: an operand, "-" or the end returns -1 again with optind
+     * unchanged; after "--", optind points past it, so a further call
+     * without a restart reads the next argument as it stands, here "-b"
+     * (docs/spec/getopt.md, "After -1") */
+    optind = 0;
+    CHECK(next(after, ARGC(after), "ab") == 'a');
+    CHECK(next(after, ARGC(after), "ab") == -1 && optind == 3);
+    CHECK(next(after, ARGC(after), "ab") == 'b' && optind == 4);
+    CHECK(next(after, ARGC(after), "ab") == -1 && optind == 4);
+    CHECK(next(after, ARGC(after), "ab") == -1 && optind == 4);
     return done();
 }
