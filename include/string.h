@@ -1,5 +1,6 @@
 /* string.h - libc16 (C89 7.11, Microsoft C's _fmemcpy, strdup, stricmp,
- * strlwr, strnicmp and strupr, and POSIX's strnlen) */
+ * strlwr, strnicmp and strupr, and POSIX's strnlen, strcasecmp and
+ * strncasecmp) */
 
 #ifndef _LIBC16_STRING_H
 #define _LIBC16_STRING_H
@@ -21,6 +22,7 @@ void * __cdecl memcpy(void *dst, const void *src, size_t n);
 void * __cdecl memmove(void *dst, const void *src, size_t n);
 void * __cdecl memset(void *s, int c, size_t n);
 char * __cdecl strcat(char *dst, const char *src);
+int    __cdecl strcasecmp(const char *s1, const char *s2);
 char * __cdecl strchr(const char *s, int c);
 int    __cdecl strcmp(const char *s1, const char *s2);
 char * __cdecl strcpy(char *dst, const char *src);
@@ -30,6 +32,7 @@ int    __cdecl stricmp(const char *s1, const char *s2);
 size_t __cdecl strlen(const char *s);
 char * __cdecl strlwr(char *s);
 char * __cdecl strncat(char *dst, const char *src, size_t n);
+int    __cdecl strncasecmp(const char *s1, const char *s2, size_t n);
 int    __cdecl strncmp(const char *s1, const char *s2, size_t n);
 char * __cdecl strncpy(char *dst, const char *src, size_t n);
 int    __cdecl strnicmp(const char *s1, const char *s2, size_t n);

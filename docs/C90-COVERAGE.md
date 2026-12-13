@@ -311,7 +311,7 @@ These are kept separate from the C90 inventory. They are already in the headers,
 | `<stdbool.h>` | **Done** (#63) | Header only, no member (`docs/spec/stdbool.md`). `bool` is `_Bool`; with `-za`, which has no `_Bool`, the header stops at an `#error` naming the cause rather than falling back to a type that truncates. Tested by `tests/check-abi` and `tests/stdbool`. |
 | `<inttypes.h>` | missing | The `PRI*`/`SCN*` macros matter only with libkitchen16's `printf` (which lacks C99 length modifiers: `hh`, `ll`, `j`, `z`, `t`). `strtoimax` and `imaxabs` are cheap. Defer until the formatting side supports them. |
 | `strnlen` | **Done** (#63) | In `<string.h>` (`docs/spec/string.md`, "POSIX functions"): 25, 28 and 28 bytes (small, compact, large), linking nothing else, against an estimate of about 30. Tested by `tests/string/strnlen`. |
-| `strcasecmp` `strncasecmp` | missing | the same as `stricmp`/`strnicmp` (59 and 75 bytes); separate members or symbol aliases |
+| `strcasecmp` `strncasecmp` | **Done** (#63) | In `<string.h>` (`docs/spec/string.md`, "POSIX functions"): `stricmp` and `strnicmp` exactly, each a member of its own that jumps to it, 3, 3 and 5 bytes (small, compact, large) on top of `stricmp` (59, 74 and 74) or `strnicmp` (75, 89 and 89); real symbols, so their address can be taken. Tested by `tests/string/casecmp`. |
 | `getopt` | missing | POSIX, with globals `optarg`, `optind`, `opterr` and `optopt`. **Estimate:** 300–500 bytes. Its error messages go to `stderr` without `printf`. |
 | `snprintf` `vsnprintf` | K | in libkitchen16 already |
 | `environ` | missing | deferred at 0.06 (`docs/CONSUMERS.md`, Tcl16 and perl16) |

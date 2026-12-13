@@ -2,7 +2,7 @@
 
 **Header:** `<string.h>`  
 **Members:** one per function  
-**Tests:** `tests/string` (`strspn` and `strtok` in `tests/string/tokens`, `strcoll` and `strxfrm` in `tests/string/coll`, lengths past 32767 in `tests/string/long`, `strupr` in `tests/string/upper`, `memchr` in `tests/string/memchr`, the copies and fills in `tests/string/copy`, `strnlen` in `tests/string/strnlen`), `tests/memperf` (their time)
+**Tests:** `tests/string` (`strspn` and `strtok` in `tests/string/tokens`, `strcoll` and `strxfrm` in `tests/string/coll`, lengths past 32767 in `tests/string/long`, `strupr` in `tests/string/upper`, `memchr` in `tests/string/memchr`, the copies and fills in `tests/string/copy`, `strnlen` in `tests/string/strnlen`, `strcasecmp` and `strncasecmp` in `tests/string/casecmp`), `tests/memperf` (their time)
 
 This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation.
 
@@ -10,7 +10,7 @@ This is the behavioural spec an implementation is written from (decision 6). It 
 
 - C89 7.11 (string handling): `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strerror`, `strlen`, `strncat`, `strncmp`, `strncpy`, `strpbrk`, `strrchr`, `strcspn`, `strstr`, `strspn`, `strtok`, `strcoll` and `strxfrm`; 7.4.1.1 for the C locale, the only one libc16 has.
 - Microsoft C 5.1 run-time library reference, for the Microsoft names `strdup`, `stricmp`, `strlwr`, `strupr` and `strnicmp`; Microsoft C 6.0's and Open Watcom's documentation of `_fmemcpy`.
-- POSIX.1-2008 (IEEE Std 1003.1-2008), for `strnlen`, a post-C90 addition (`docs/C90-COVERAGE.md` §6, ticket P1, #63).
+- POSIX.1-2008 (IEEE Std 1003.1-2008), for `strnlen`, and `strcasecmp` and `strncasecmp` (POSIX's `<strings.h>`, here in `<string.h>`), post-C90 additions (`docs/C90-COVERAGE.md` §6, ticket P1, #63).
 - `docs/spec/io.md` for the `errno` values `strerror` describes.
 
 ## Standard functions
@@ -34,9 +34,13 @@ Full C89 semantics. In particular: comparisons (`memcmp`, `strcmp`, `strncmp`) c
 
 ## POSIX functions
 
-Post-C90 additions (#63). Their names begin with `str` and a lowercase letter, which C89 7.13.8 reserves for future additions to `<string.h>`, so declaring them there takes no name from a conforming program.
+Post-C90 additions (#63). Their names begin with `str` and a lowercase letter, which C89 7.13.8 reserves for future additions to `<string.h>`, so declaring them there takes no name from a conforming program. POSIX declares `strcasecmp` and `strncasecmp` in `<strings.h>`; libc16 has no `<strings.h>` and declares them in `<string.h>`, beside `stricmp` and `strnicmp`, as most C libraries also do.
 
 - **`size_t strnlen(const char *s, size_t maxlen)`:** the number of characters before the first null in `s`, or `maxlen` if there is no null among the first `maxlen` bytes. It reads at most `maxlen` bytes, comparing the count with `maxlen` before reading each, so `s` need not be terminated if it has at least `maxlen` bytes; with `maxlen` 0 it reads nothing. It counts in a `size_t` and subtracts no pointers, so lengths past 32767 are right (see "Lengths past 32767" above). Bytes from 80h are characters like any other. 25, 28 and 28 bytes (small, compact, large), and it links nothing else, against an estimate of about 30. (*tested*: `tests/string/strnlen`: `maxlen` 0, below, at and above the length and `SIZE_MAX`; an array of 5 with no terminator; a null inside; high bytes; lengths of 32767, 32768 and 40000 in every model.)
+- **`int strcasecmp(const char *s1, const char *s2)`:** exactly `stricmp`: the same result, not only the same sign, for every argument (POSIX leaves case folding outside the POSIX locale unspecified; in libc16's only locale, C, only `A`–`Z` fold).
+- **`int strncasecmp(const char *s1, const char *s2, size_t n)`:** exactly `strnicmp`.
+
+  Each is its own member, a jump to `stricmp` or `strnicmp` with the caller's arguments and return address left as they are: 3 bytes in the small and compact models and 5 (a far jump) in the large model, on top of the function it jumps to (59, 74 and 74 bytes for `stricmp`; 75, 89 and 89 for `strnicmp`). They are real `__cdecl` functions with their own symbols (`_strcasecmp`, `_strncasecmp`), so their addresses can be taken and a program that declares them itself links. A program that calls only `stricmp` or `strnicmp` links neither jump. (*tested*: `tests/string/casecmp`, against `stricmp` and `strnicmp` for equal strings in different case, unequal ones both ways, prefixes, empty strings, `[`, `_` and bytes from 80h, `n` 0 to 5, and through `__cdecl` function pointers; its members include the jumps, and those of `tests/string/string`, which calls `stricmp` and `strnicmp`, do not.)
 
 ## Copies and fills
 
