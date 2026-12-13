@@ -19,6 +19,10 @@ typedef unsigned size_t;
 #define FOPEN_MAX    8
 #define FILENAME_MAX 80
 
+/* tmpnam's names, TMPnnnnn.$$$ in the current directory */
+#define L_tmpnam     13
+#define TMP_MAX      32767
+
 #define SEEK_SET 0
 #define SEEK_CUR 1
 #define SEEK_END 2
@@ -71,6 +75,8 @@ int    __cdecl fgetpos(FILE *fp, fpos_t *pos);
 char * __cdecl fgets(char *s, int n, FILE *fp);
 FILE * __cdecl fopen(const char *path, const char *mode);
 FILE * __cdecl freopen(const char *path, const char *mode, FILE *fp);
+FILE * __cdecl tmpfile(void);
+char * __cdecl tmpnam(char *s);
 int    __cdecl fputc(int c, FILE *fp);
 int    __cdecl fputs(const char *s, FILE *fp);
 size_t __cdecl fread(void *ptr, size_t size, size_t nmemb, FILE *fp);

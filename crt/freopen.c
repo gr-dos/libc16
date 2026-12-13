@@ -29,6 +29,8 @@ invalid:
             (void)__libc16_bufctl(fp, BUF_CLOSE);
         (void)close(fp->_fd);
         fp->_flag = 0;
+        if (__libc16_tmpdel != NULL)
+            __libc16_tmpdel(fp);
     }
     fp->_ptr = fp->_base;
     fp->_cnt = 0;

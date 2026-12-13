@@ -1,0 +1,112 @@
+/* tmpfile (docs/spec/stdio.md, "Temporary files") */
+
+#include <direct.h>
+#include <errno.h>
+#include <io.h>
+#include <stdio.h>
+#include <string.h>
+#include "check.h"
+
+static int exists(const char *name)
+{
+    return access(name, 0) == 0;
+}
+
+/* An unrelated file holding s */
+static int make(const char *name, const char *s)
+{
+    FILE *fp = fopen(name, "w");
+
+    return fp != NULL && fputs(s, fp) == 0 && fclose(fp) == 0;
+}
+
+static int holds(const char *name, const char *s)
+{
+    char got[16];
+    FILE *fp = fopen(name, "r");
+    int ok = fp != NULL && fgets(got, sizeof got, fp) != NULL && strcmp(got, s) == 0;
+
+    if (fp != NULL)
+        fclose(fp);
+    return ok;
+}
+
+/* INT 21h 0Eh: 0 for A:, 2 for C:, 3 for D: */
+static void set_drive(unsigned char drive);
+#pragma aux set_drive = \
+    "mov ah, 0eh" \
+    "int 21h" \
+    parm [dl] modify exact [ax];
+
+int main(void)
+{
+    FILE *fp, *plain, *fps[5];
+    char got[16];
+    unsigned i;
+
+    /* a binary update stream, present while open, gone after fclose */
+    CHECK((fp = tmpfile()) != NULL);
+    CHECK(exists("TMP00001.$$$"));
+    CHECK(fwrite("hel\nlo", 1, 6, fp) == 6 && fseek(fp, 0L, SEEK_SET) == 0);
+    CHECK(fread(got, 1, sizeof got, fp) == 6 && memcmp(got, "hel\nlo", 6) == 0);
+    CHECK(ftell(fp) == 6L);
+    CHECK(fclose(fp) == 0);
+    CHECK(!exists("TMP00001.$$$") && errno == ENOENT);
+
+    /* an existing file of the next name is skipped and left alone, and a
+     * stream from fopen is not removed by fclose */
+    CHECK((plain = fopen("TMP00002.$$$", "w")) != NULL && fputs("keep", plain) == 0);
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00003.$$$"));
+    CHECK(fclose(plain) == 0 && exists("TMP00002.$$$"));
+
+    /* freopen closes it, so removes it; the stream then is not temporary */
+    CHECK(freopen("PLAIN.TXT", "w", fp) == fp);
+    CHECK(!exists("TMP00003.$$$"));
+    CHECK(fputs("plain", fp) == 0 && fclose(fp) == 0 && exists("PLAIN.TXT"));
+
+    /* the table full */
+    for (i = 0; i < 5; i++)
+        CHECK((fps[i] = tmpfile()) != NULL);
+    errno = 0;
+    CHECK(tmpfile() == NULL && errno == EMFILE);
+    CHECK(exists("TMP00004.$$$") && exists("TMP00008.$$$"));
+    for (i = 0; i < 5; i++)
+        CHECK(fclose(fps[i]) == 0);
+    CHECK(!exists("TMP00004.$$$") && !exists("TMP00008.$$$"));
+
+    /* a change of directory: the file is still removed, and a file of
+     * the same name in the new directory kept */
+    CHECK(mkdir("TMPSUB") == 0);
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00009.$$$"));
+    CHECK(chdir("TMPSUB") == 0);
+    CHECK(make("TMP00009.$$$", "sub"));
+    CHECK(fclose(fp) == 0);
+    CHECK(holds("TMP00009.$$$", "sub"));
+    CHECK(!exists("..\\TMP00009.$$$"));
+    /* and through freopen, from a temporary file made in TMPSUB */
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00010.$$$"));
+    CHECK(chdir("..") == 0);
+    CHECK(make("TMP00010.$$$", "up"));
+    CHECK(freopen("PLAIN.TXT", "w", fp) == fp && fclose(fp) == 0);
+    CHECK(holds("TMP00010.$$$", "up"));
+    CHECK(!exists("TMPSUB\\TMP00010.$$$"));
+    CHECK(unlink("TMP00010.$$$") == 0 && unlink("TMPSUB\\TMP00009.$$$") == 0);
+    CHECK(rmdir("TMPSUB") == 0);
+
+    /* a change of drive, to D:, with a file of the same name there */
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00011.$$$"));
+    set_drive(3);
+    CHECK(make("TMP00011.$$$", "d"));
+    CHECK(fclose(fp) == 0);
+    CHECK(holds("TMP00011.$$$", "d") && holds("D:TMP00011.$$$", "d"));
+    CHECK(!exists("C:TMP00011.$$$"));
+    CHECK(unlink("TMP00011.$$$") == 0);
+    set_drive(2);
+    CHECK(!exists("TMP00011.$$$"));
+
+    CHECK((plain = fopen("TMP00002.$$$", "r")) != NULL);
+    CHECK(fgets(got, sizeof got, plain) != NULL && strcmp(got, "keep") == 0);
+    CHECK(fclose(plain) == 0);
+    CHECK(unlink("TMP00002.$$$") == 0 && unlink("PLAIN.TXT") == 0);
+    return done();
+}

@@ -13,5 +13,8 @@ int __cdecl fclose(FILE *fp)
         rc = EOF;
     fp->_flag = 0;
     fp->_cnt = 0;
+    /* A file from tmpfile goes too. */
+    if (__libc16_tmpdel != NULL)
+        __libc16_tmpdel(fp);
     return rc == 0 ? 0 : EOF;
 }
