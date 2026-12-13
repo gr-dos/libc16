@@ -8,3 +8,8 @@ copy: cstart fmemcpy memcpy memmove memset
 tokens: cstart strcmp strspn strtok
 coll: cstart memcmp memset strcmp strcoll strlen strxfrm
 long: cstart memcmp memset strcspn strlen strspn strxfrm
+strnlen: cstart memset strnlen
+casecmp: cstart strcasec stricmp strncase strnicmp
+strsonly: cstart strcasec stricmp strncase strnicmp
+# casecmpj links stricmp and strnicmp built with -j, not the members.
+casecmpj: cstart strcasec strncase

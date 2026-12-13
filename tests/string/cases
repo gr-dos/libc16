@@ -8,3 +8,7 @@ copy   0 copy
 tokens 0 tokens
 coll   0 coll
 long   0 long
+strnlen 0 strnlen
+casecmp 0 casecmp
+strsonly 0 strsonly
+casecmpj 0 casecmpj

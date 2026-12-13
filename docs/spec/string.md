@@ -1,8 +1,8 @@
 # Spec: strings and memory
 
-**Header:** `<string.h>`  
+**Header:** `<string.h>`; `<strings.h>` for `strcasecmp` and `strncasecmp`  
 **Members:** one per function  
-**Tests:** `tests/string` (`strspn` and `strtok` in `tests/string/tokens`, `strcoll` and `strxfrm` in `tests/string/coll`, lengths past 32767 in `tests/string/long`, `strupr` in `tests/string/upper`, `memchr` in `tests/string/memchr`, the copies and fills in `tests/string/copy`), `tests/memperf` (their time)
+**Tests:** `tests/string` (`strspn` and `strtok` in `tests/string/tokens`, `strcoll` and `strxfrm` in `tests/string/coll`, lengths past 32767 in `tests/string/long`, `strupr` in `tests/string/upper`, `memchr` in `tests/string/memchr`, the copies and fills in `tests/string/copy`, `strnlen` in `tests/string/strnlen`, `strcasecmp` and `strncasecmp` in `tests/string/casecmp`), `tests/memperf` (their time)
 
 This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation.
 
@@ -10,6 +10,7 @@ This is the behavioural spec an implementation is written from (decision 6). It 
 
 - C89 7.11 (string handling): `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strerror`, `strlen`, `strncat`, `strncmp`, `strncpy`, `strpbrk`, `strrchr`, `strcspn`, `strstr`, `strspn`, `strtok`, `strcoll` and `strxfrm`; 7.4.1.1 for the C locale, the only one libc16 has.
 - Microsoft C 5.1 run-time library reference, for the Microsoft names `strdup`, `stricmp`, `strlwr`, `strupr` and `strnicmp`; Microsoft C 6.0's and Open Watcom's documentation of `_fmemcpy`.
+- POSIX.1-2008 (IEEE Std 1003.1-2008), for `strnlen`, and `strcasecmp` and `strncasecmp` (POSIX's `<strings.h>`, here in `<string.h>`), post-C90 additions (`docs/C90-COVERAGE.md` §6, ticket P1, #63).
 - `docs/spec/io.md` for the `errno` values `strerror` describes.
 
 ## Standard functions
@@ -30,6 +31,16 @@ Full C89 semantics. In particular: comparisons (`memcmp`, `strcmp`, `strncmp`) c
 - **`char *strupr(char *s)`:** converts `a`–`z` in `s` to `A`–`Z` in place and returns `s`; no other characters are changed, bytes from 80h up included.
 - **`int strnicmp(const char *s1, const char *s2, size_t n)`:** as `strncmp`, comparing as `stricmp` does.
 - **`void __far *_fmemcpy(void __far *dst, const void __far *src, size_t n)`:** `memcpy` with far pointers, in every model; the objects need not be in `DGROUP`.
+
+## POSIX functions
+
+Post-C90 additions (#63). Their names begin with `str` and a lowercase letter, which C89 7.13.8 reserves for future additions to `<string.h>`, so declaring them there takes no name from a conforming program. POSIX declares `strcasecmp` and `strncasecmp` in `<strings.h>`. libc16 declares them there, with `size_t` and nothing else (none of the BSD functions POSIX also lists there, such as `ffs`), and also in `<string.h>`, beside `stricmp` and `strnicmp`, as most C libraries do (#88 F1). The two declarations are the same, so the headers may be included in either order or both; `<strings.h>` is declarations only and adds no member.
+
+- **`size_t strnlen(const char *s, size_t maxlen)`:** the number of characters before the first null in `s`, or `maxlen` if there is no null among the first `maxlen` bytes. It reads at most `maxlen` bytes, comparing the count with `maxlen` before reading each, so `s` need not be terminated if it has at least `maxlen` bytes; with `maxlen` 0 it reads nothing. It counts in a `size_t` and subtracts no pointers, so lengths past 32767 are right (see "Lengths past 32767" above). Bytes from 80h are characters like any other. 25, 28 and 28 bytes (small, compact, large), and it links nothing else, against an estimate of about 30. (*tested*: `tests/string/strnlen`: `maxlen` 0, below, at and above the length and `SIZE_MAX`; an array of 5 with no terminator; a null inside; high bytes; lengths of 32767, 32768 and 40000 in every model.)
+- **`int strcasecmp(const char *s1, const char *s2)`:** exactly `stricmp`: the same result, not only the same sign, for every argument (POSIX leaves case folding outside the POSIX locale unspecified; in libc16's only locale, C, only `A`–`Z` fold).
+- **`int strncasecmp(const char *s1, const char *s2, size_t n)`:** exactly `strnicmp`.
+
+  Each is its own member, a jump to `stricmp` or `strnicmp` with the caller's arguments and return address left as they are: 3 bytes in the small and compact models and 5 (a far jump) in the large model, on top of the function it jumps to (59, 74 and 74 bytes for `stricmp`; 75, 89 and 89 for `strnicmp`). They are real `__cdecl` functions with their own symbols (`_strcasecmp`, `_strncasecmp`), so their addresses can be taken and a program that declares them itself links. A program that calls only `stricmp` or `strnicmp` links neither jump. (*tested*: `tests/string/casecmp`, against `stricmp` and `strnicmp` for equal strings in different case, unequal ones both ways, prefixes, empty strings, `[`, `_` and bytes from 80h, `n` 0 to 5, and through `__cdecl` function pointers; its members include the jumps, and those of `tests/string/string`, which calls `stricmp` and `strnicmp`, do not. Since #88 F6 `casecmp` also checks them against an oracle of its own, independent of `stricmp`: for every pair of byte values 0 to 255, one-character strings compare with the sign of the difference of the bytes after folding only `A`–`Z`, as unsigned bytes, and `strncasecmp` with `n` 1 and 0 too; an embedded null ends the comparison whatever `n`; and strings of 32767, 32768 and 40000 characters, equal after folding but for the end, with `n` just below, at and past the difference (against a second, all-lowercase buffer only in the compact and large models, where it fits). `tests/string/casecmpj` is the same test built with `-j` and linked with `stricmp` and `strnicmp` themselves built with `-j` (`tests/string/half`), so both plain-`char` signednesses are covered in the test and in the functions. `tests/string/strsonly` includes only `<strings.h>` and links only the two jumps, the functions they jump to and `cstart`; `tests/check-abi` checks their exact `__cdecl` prototypes from `<strings.h>` alone, `<string.h>` alone, both in either order and both twice, in every model, with a control that must fail.)
 
 ## Copies and fills
 

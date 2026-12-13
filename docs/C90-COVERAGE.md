@@ -288,7 +288,7 @@ The 32- and 64-bit helpers are in libc16 and tested (`docs/spec/arith.md`). The 
 
 ### 5.4 Other compiler facts
 
-wcc defines `__STDC__`, `__STDC_VERSION__` and `_Bool` in its default mode (not with `-za`). These are relevant to C99 additions (§6). `long double` is the same as `double`.
+wcc defines `__STDC__`, `__STDC_VERSION__` and `_Bool` in its default mode (not with `-za`, which defines `_NO_EXT_KEYS` instead; `<stdbool.h>` stops there, #63). These are relevant to C99 additions (§6). `long double` is the same as `double`.
 
 ## 6. Extensions provided now (outside C90)
 
@@ -296,23 +296,24 @@ These are kept separate from the C90 inventory. They are already in the headers,
 
 | Source | Interfaces |
 |---|---|
-| C99 | `LLONG_MIN`, `LLONG_MAX` and `ULLONG_MAX`; `long long` helpers; `_IOLBF` behaviour from C99 7.19.3 |
+| C99 | `LLONG_MIN`, `LLONG_MAX` and `ULLONG_MAX`; `long long` helpers; `_IOLBF` behaviour from C99 7.19.3; `<stdint.h>` and `<stdbool.h>` (#63) |
+| POSIX | `strnlen`, `strcasecmp`, `strncasecmp` (`<string.h>`; the last two also `<strings.h>`); `getopt`, `optarg`, `optind`, `opterr`, `optopt` (`<unistd.h>`) (#63) |
 | POSIX / Microsoft | `fdopen`, `fileno` (macro only), `strdup`, `getcwd`, `chdir`, `mkdir`, `rmdir`, `access`, `chmod`, `stat`, `fstat`, `utime`, `open`, `close`, `read`, `write`, `lseek`, `dup`, `dup2`, `isatty`, `unlink`, `getpid`, `isascii`; `<fcntl.h>`, `<sys/types.h>`, `<sys/stat.h>`, `<sys/utime.h>` |
 | Microsoft C / DOS | `stricmp`, `strnicmp`, `strlwr`, `strupr`, `_fmemcpy`, `_fullpath`, `_MAX_PATH`, `_doserrno`, `tzset`, `timezone`, `daylight`, `tzname`, `chsize`, `filelength`, `setmode`, the `spawn*` family, `<dos.h>` (`int86`…`bdos`, `_dos_*`, `_harderr`, `MK_FP`, `_psp`), `<conio.h>` (`kbhit`, `getch`, `putch`) |
 | libc16 | `libc16_ltoa`, `libc16_ultoa`, `libc16_glob`, `libc16_globfree`, `libc16_systeme` |
 
-**Namespace.** The standard headers also declare names that a strictly conforming C90 program may define itself: `fdopen` (`<stdio.h>`); `tzset`, `timezone`, `daylight` and `tzname` (`<time.h>`); `NSIG` (`<signal.h>`). Names such as `strdup` and `isascii` are in reserved families (7.13), and underscore names are reserved, so those are allowed. No program has hit a clash yet. **Decided (Q8):** this behaviour is documented, here and in the specs, and not changed. No existing name is hidden behind a new feature macro, since that would break consumers.
+**Namespace.** The standard headers also declare names that a strictly conforming C90 program may define itself: `fdopen` (`<stdio.h>`); `tzset`, `timezone`, `daylight` and `tzname` (`<time.h>`); `NSIG` (`<signal.h>`). Names such as `strdup` and `isascii` are in reserved families (7.13), and underscore names are reserved, so those are allowed. No program has hit a clash yet. The additions of #63 take no name from a C90 program: `strnlen`, `strcasecmp` and `strncasecmp` are in the `str` family reserved for `<string.h>`, and `<stdint.h>`, `<stdbool.h>`, `<strings.h>` and `<unistd.h>` are headers a C90 program does not include. **Decided (Q8):** this behaviour is documented, here and in the specs, and not changed. No existing name is hidden behind a new feature macro, since that would break consumers.
 
-**Candidate additions from #47, audited first:**
+**Candidate additions from #47, audited first** (those marked **Done** were added in #63):
 
 | Candidate | Today | Note |
 |---|---|---|
-| `<stdint.h>` | missing | Header only. `int64_t` needs `long long`, which wcc has. `intptr_t` depends on the model. |
-| `<stdbool.h>` | missing | Header only. wcc has `_Bool` unless `-za` (X). |
+| `<stdint.h>` | **Done** (#63) | Header only, no member (`docs/spec/stdint.md`). Exact, least and fast types to 64 bits (`long long`, accepted even with `-za`), the fast 8-bit types `int`; `intptr_t` `int` in the small model and `long` in the compact and large; limits with their promoted types and the constant macros; `WINT_MIN`/`WINT_MAX` left out with `wint_t`. Tested by `tests/check-abi` (with and without `-j`, with `-za`, and failing controls) and `tests/stdint`. |
+| `<stdbool.h>` | **Done** (#63) | Header only, no member (`docs/spec/stdbool.md`). `bool` is `_Bool`; with `-za`, which has no `_Bool`, the header stops at an `#error` naming the cause rather than falling back to a type that truncates. Tested by `tests/check-abi` and `tests/stdbool`. |
 | `<inttypes.h>` | missing | The `PRI*`/`SCN*` macros matter only with libkitchen16's `printf` (which lacks C99 length modifiers: `hh`, `ll`, `j`, `z`, `t`). `strtoimax` and `imaxabs` are cheap. Defer until the formatting side supports them. |
-| `strnlen` | missing | **Estimate:** about 30 bytes |
-| `strcasecmp` `strncasecmp` | missing | the same as `stricmp`/`strnicmp` (59 and 75 bytes); separate members or symbol aliases |
-| `getopt` | missing | POSIX, with globals `optarg`, `optind`, `opterr` and `optopt`. **Estimate:** 300–500 bytes. Its error messages go to `stderr` without `printf`. |
+| `strnlen` | **Done** (#63) | In `<string.h>` (`docs/spec/string.md`, "POSIX functions"): 25, 28 and 28 bytes (small, compact, large), linking nothing else, against an estimate of about 30. Tested by `tests/string/strnlen`. |
+| `strcasecmp` `strncasecmp` | **Done** (#63) | In `<strings.h>`, which declares only them and `size_t`, and in `<string.h>` (`docs/spec/string.md`, "POSIX functions"): `stricmp` and `strnicmp` exactly, each a member of its own that jumps to it, 3, 3 and 5 bytes (small, compact, large) on top of `stricmp` (59, 74 and 74) or `strnicmp` (75, 89 and 89); real symbols, so their address can be taken. Tested by `tests/string/casecmp`. |
+| `getopt` | **Done** (#63) | POSIX, in a new `<unistd.h>` that declares only it and `optarg`, `optind`, `opterr` and `optopt` (`docs/spec/getopt.md`); no GNU permutation, `::` or `getopt_long`; `optind = 0` restarts. 309, 460 and 464 bytes of code (small, compact, large) and 63 of data, against an estimate of 300–500; its messages go to the `stderr` stream with `fputs`, as `perror`'s do, so it links no formatted output. Tested by `tests/getopt`. |
 | `snprintf` `vsnprintf` | K | in libkitchen16 already |
 | `environ` | missing | deferred at 0.06 (`docs/CONSUMERS.md`, Tcl16 and perl16) |
 | `opendir` `readdir` `closedir` | missing | deferred at 0.06, with a Tcl16-local adapter |
@@ -418,7 +419,7 @@ The sequence is approved. Each one is small, has its own spec and tests in every
 | K1 | libkitchen16: `difftime`; `sscanf`, then `fscanf`/`scanf`; measure integer-only `printf` and `sscanf` to optimise the library (not to move them) | optional | separate repository; does not block core 1.00. **Done** (libkitchen16 0.04) |
 | K2 | libkitchen16: `%n` and `%p` in the `printf` family (`%p` as `SSSS:OOOO` with far data and `OOOO` in small is a proposal; specify it) | optional | completes 7.9.6.1. **Done** (libkitchen16 0.04, as proposed) |
 | K3 | libkitchen16: split `<kitchen16.h>` into per-standard-header parts. `<kitchen16.h>` is not renamed and still works as today, including the parts or repeating them; a test includes it alone, and with the parts | optional | needed by ticket 13. **Done** (libkitchen16 0.04) |
-| P1 | after the C90 core: `<stdint.h>`, `<stdbool.h>`, `strnlen`, `strcasecmp`/`strncasecmp`, `getopt` | post-C90 | separate from C90 |
+| P1 | after the C90 core: `<stdint.h>`, `<stdbool.h>`, `strnlen`, `strcasecmp`/`strncasecmp`, `getopt` | post-C90 | separate from C90. **Done** (#63); `<inttypes.h>`, `environ` and `opendir` still deferred (§6) |
 
 ### 9.1 Acceptance criteria for core 1.00
 
