@@ -4,7 +4,9 @@
  * that the BIOS count cannot move between this program's reading of it
  * and clock's; clock's result must be the table's, computed on the host
  * by tests/time/mkclock. A T past the limit gives -1, and the state is
- * then reset by hand for the next case. */
+ * then reset by hand for the next case. Then overflow by midnight wraps
+ * alone, and that it stays, across further wraps and the day count's own
+ * wrap. */
 
 #include <time.h>
 #include "check.h"
@@ -86,6 +88,47 @@ static clock_t after(long t)
     return c;
 }
 
+/* clock's result after a midnight wrap from the state given, with the
+ * last count set above any real one; interrupts disabled throughout */
+static clock_t wrapped(unsigned days, long since)
+{
+    clock_t c;
+
+    cli();
+    __libc16_clock_last = 0xFFFFFFFFUL;
+    __libc16_clock_days = days;
+    __libc16_clock_start = (long)count() - since;
+    c = clock();
+    sti();
+    return c;
+}
+
+/* clock's result after a midnight wrap, from whatever state it has */
+static clock_t wrap(void)
+{
+    __libc16_clock_last = 0xFFFFFFFFUL;
+    return clock();
+}
+
+/* overflow is permanent (#83, PR #79 F1): later midnight wraps, and the
+ * 16-bit day count's own wrap, never bring a result back */
+static void sticky(void)
+{
+    unsigned i;
+
+    /* by days alone: the 25th wrap is past the limit */
+    CHECK(wrapped(23, 0L) == 2073596472L);  /* 24 days: in the table */
+    CHECK(wrapped(24, 0L) == (clock_t)-1);
+    for (i = 0; i < 3; i++)
+        CHECK(wrap() == (clock_t)-1);
+    /* a wrap away from 0FFFFh, and then from 0 */
+    CHECK(wrapped(0xFFFE, 0L) == (clock_t)-1);
+    CHECK(wrap() == (clock_t)-1);
+    CHECK(wrap() == (clock_t)-1);
+    /* the state reset by hand gives results again */
+    CHECK(after(0L) == 0 && after(5L) == 274);
+}
+
 int main(void)
 {
     unsigned i;
@@ -104,5 +147,6 @@ int main(void)
         if (c == (clock_t)-1)
             CHECK(clock() == (clock_t)-1);      /* permanent */
     }
+    sticky();
     return done();
 }
