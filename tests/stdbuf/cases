@@ -11,3 +11,4 @@ bufline 0 bufline
 setbuf  0 setbuf
 putsfail 0 putsfail
 perrfail 0 perrfail
+frefail 0 frefail
