@@ -5,3 +5,4 @@ ltoa    0  ltoa
 strtoul 0  strtoul
 strtol  0  strtol
 atoi    0  atoi
+atol    0  atol
