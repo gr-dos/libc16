@@ -1,9 +1,10 @@
 #!/usr/bin/env perl
 
-# Prints the table of tests/time/clkconv.c: clock's result for chosen tick
-# counts T, computed on the host as floor(T * 65536000 / 1193182) in
+# Prints the tables of tests/time/clkconv.c: clock's result for chosen
+# tick counts T, computed on the host as floor(T * 65536000 / 1193182) in
 # Perl's 64-bit integers, independently of the library, or -1 past
-# 39,098,187 ticks (docs/spec/time.md, "clock").
+# 39,098,187 ticks (docs/spec/time.md, "clock"); then for realistic
+# counts at startup and now after 24 to 26 midnight wraps.
 
 use 5.042;
 use warnings;
@@ -25,9 +26,39 @@ my @t = (
   $max + 2, 25 * $day,
 );
 
+sub want ($t) { $t > $max ? -1 : $t * 65536000 / 1193182 }
+
 say 'static const struct ccase cases[] = {';
 for my $t (@t) {
-  my $want = $t > $max ? -1 : $t * 65536000 / 1193182;
-  say "    { ${t}L, ${want}L },";
+  say "    { ${t}L, @{[want($t)]}L },";
+}
+say '};';
+
+# Realistic states after 24 to 26 midnight wraps: the count at startup
+# and the count now are each a real BIOS count (0 to one day less one
+# tick), and T is days * day + now - start. With 25 wraps T may be below
+# the limit, at it or above it (#87 F1); 26 wraps are always above it.
+my $gap = $max - 25 * $day;         # -227813: now - start at the limit
+my @w = (
+  [24, 0, 0],                       # 24 days exactly
+  [25, 1500000, 0],                 # the review's case, 37826000
+  [25, $day - 1, 0],                # the fewest ticks of 25 wraps
+  [25, 1000000, 1000000 + $gap - 1], # the limit, mid-day: below,
+  [25, 1000000, 1000000 + $gap],    # at,
+  [25, 1000000, 1000000 + $gap + 1], # and above
+  [25, -$gap + 1, 0],               # the limit with a count of 0
+  [25, -$gap, 0],
+  [25, -$gap - 1, 0],
+  [25, 0, $day - 1],                # the most ticks of 25 wraps
+  [26, $day - 1, 0],                # the fewest ticks of 26 wraps
+);
+
+say '';
+say 'static const struct wcase wraps[] = {';
+for my $w (@w) {
+  my ($days, $start, $now) = @$w;
+  die "unrealistic count\n" if $start < 0 || $start >= $day || $now < 0 || $now >= $day;
+  my $t = $days * $day + $now - $start;
+  say "    { ${days}U, ${start}L, ${now}L, @{[want($t)]}L },   /* T = $t */";
 }
 say '};';

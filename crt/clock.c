@@ -16,9 +16,16 @@ extern unsigned __cdecl __libc16_clock_days;
 #define MAX_TICKS 39098187L     /* the most ticks whose time fits a long */
 
 /* __libc16_clock_days once the time has overflowed: then clock returns -1
- * for good, whatever the count does, and the days never wrap to 0. Below
- * it, the days never pass MAX_TICKS / DAY_TICKS + 1, since each call
- * counts at most one wrap and the call after 24 days sets it. */
+ * for good, whatever the count does, and the days never wrap to 0.
+ *
+ * 25 wraps are not always too many: with a count at startup above the
+ * count now, fewer than 25 days' ticks have passed (a start of 1500000
+ * and a count of 0 after 25 wraps is 37826000 ticks, below MAX_TICKS).
+ * So up to MAX_TICKS / DAY_TICKS + 1 = 25 wraps the ticks themselves are
+ * compared with MAX_TICKS; 26 days and the count (40899040 + 1573039)
+ * still fit a long. 26 wraps are always past it (39326001 ticks at
+ * least), so below the sentinel the days never pass 26: each call counts
+ * at most one wrap, and the call that counts the 26th sets it. */
 #define OVERFLOWED 0xFFFFu
 
 static unsigned long bios_ticks(void);
@@ -42,7 +49,7 @@ clock_t __cdecl clock(void)
     if (now < __libc16_clock_last)
         __libc16_clock_days++;
     __libc16_clock_last = now;
-    if (__libc16_clock_days > MAX_TICKS / DAY_TICKS)
+    if (__libc16_clock_days > MAX_TICKS / DAY_TICKS + 1)
         goto overflow;
     t = __libc16_clock_days * DAY_TICKS + (long)now - __libc16_clock_start;
     if (t > MAX_TICKS)
