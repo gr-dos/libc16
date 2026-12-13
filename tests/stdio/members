@@ -18,7 +18,7 @@ freopen: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab f
 tmpnam: access bufhook close cstart doserr errno fclose fdtab fmode fopen memcmp mkdir open rmdir strcmp streams strlen tmphook tmpnam unlink
 tmpfile: access aerun bufhook chdir close cstart doserr dup dup2 errno fclose fdtab fgetc fgets fmode fopen fputs fread freopen fseek ftell fwrite getcwd memcmp memcpy mkdir open read rmdir stderr stdin strcmp streams strlen tmpexit tmpfile tmphook tmpnam unlink write
 tmpexit: access bufhook chdir close cstart doserr dosexec envblock errno fclose fdtab fgetc fgets fmode fopen fputs mkdir open read rmdir spawnl spawnx strcmp streams strlen tmphook unlink write
-tmpexkid: aerun bufexit bufhook bufio chdir close cstart doserr errno exit fclose fdtab fmode fopen fputs free getcwd malloc memcpy open setvbuf streams strlen tmpexit tmpfile tmphook tmpnam unlink write
+tmpexkid: aerun bufexit bufhook bufio chdir close cstart doserr dup2 errno exit fclose fdtab fmode fopen fputs free freopen getcwd malloc memcpy open setvbuf streams strlen tmpexit tmpfile tmphook tmpnam unlink write
 frestd: bufhook close cstart doserr dosexec dup dup2 envblock errno fclose fdtab fflush fmode fputc fputs freopen memcmp open puts read spawnl spawnx stderr stdout strlen tmphook unlink write
 frekid: cstart
 # freopen alone: no streams, fopen, bufio, malloc, free or setvbuf.
