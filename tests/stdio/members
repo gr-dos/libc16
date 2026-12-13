@@ -28,3 +28,5 @@ aetmp: access bufhook cstart doserr dosexec envblock errno spawnl spawnx
 # aetmpa links atexit's object and aetmpt tmpexit's, before the library.
 aetmpa: access aerun bufhook close cstart doserr errno exit fclose fdtab fputs fread fseek ftell getcwd memcmp memcpy open read streams strlen tmpexit tmpfile tmphook tmpnam unlink write
 aetmpt: access aerun atexit bufhook close cstart doserr errno exit fclose fdtab fputs fread fseek ftell getcwd memcmp memcpy open read streams strlen tmpfile tmphook tmpnam unlink write
+# tmpnam alone: no tmpfile, tmpexit, aerun, streams, open or fclose.
+tnonly: cstart doserr errno tmpnam

@@ -25,3 +25,4 @@ aetmp   0 aetmp
 # a floppy image for tmpfile's change of drive
 mount D TMPVOL
 tmpfail 0 tmpfail
+tnonly  0 tnonly
