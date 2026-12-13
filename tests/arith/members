@@ -6,3 +6,4 @@ arith: cstart i4m i4d u4d i8m i8d u8d u8div i8ls i8rs u8rs
 regs:  cstart i4m i4d u4d i8m i8d u8d u8div i8ls i8rs u8rs
 lmul:  cstart i4m
 lldiv: cstart i8d u8div
+idivmin: cstart i4d u4d
