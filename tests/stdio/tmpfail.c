@@ -1,7 +1,9 @@
 /* tmpnam and tmpfile when DOS fails (docs/spec/stdio.md, "Temporary
  * files"; #83, PR #81 F4). tests/stdio/nmhook makes the attribute check
  * of each name fail with a chosen DOS error, and can make every open find
- * an existing file. */
+ * an existing file. It can also make the check find a file for a number
+ * of names, or for every name (#87 F4): the whole name space exhausted,
+ * and the rollover from TMP32767.$$$ to TMP00001.$$$. */
 
 #include <errno.h>
 #include <fcntl.h>
@@ -13,12 +15,24 @@
 void __cdecl nmhook_install(void);
 void __cdecl nmhook_remove(void);
 void __cdecl nmhook_attr(unsigned err);
+void __cdecl nmhook_taken(unsigned n);
 unsigned __cdecl nmhook_count(void);
 void __cdecl nmhook_open(int on);
 
 static int exists(const char *name)
 {
     return access(name, 0) == 0;
+}
+
+/* nnnnn of TMPnnnnn.$$$ */
+static unsigned number(const char *name)
+{
+    unsigned n = 0;
+    int i;
+
+    for (i = 3; i < 8; i++)
+        n = n * 10 + (unsigned)(name[i] - '0');
+    return n;
 }
 
 int main(void)
@@ -64,6 +78,48 @@ int main(void)
     CHECK(nmhook_count() == TMP_MAX);
     nmhook_open(0);
     nmhook_attr(0);
+
+    /* every name taken: tmpnam checks each of the TMP_MAX names once,
+     * then returns a null pointer with EEXIST, and so does tmpfile, which
+     * opens and creates nothing (#87 F4) */
+    nmhook_attr(2);
+    nmhook_taken(0xFFFFu);
+    errno = 0;
+    CHECK(tmpnam(a) == NULL && errno == EEXIST);
+    CHECK(nmhook_count() == TMP_MAX);
+    nmhook_attr(2);
+    nmhook_taken(0xFFFFu);
+    nmhook_open(1);                     /* an open would find NMHOOK.DAT */
+    errno = 0;
+    CHECK(tmpfile() == NULL && errno == EEXIST);
+    CHECK(nmhook_count() == TMP_MAX);
+    nmhook_open(0);
+
+    /* the sequence is where it was: the next name is free; then the names
+     * up to TMP32766.$$$ are taken, so the next is TMP32767.$$$, and the
+     * one after it TMP00001.$$$ */
+    nmhook_attr(2);
+    nmhook_taken(0);
+    CHECK(tmpnam(a) == a && nmhook_count() == 1);
+    i = (int)number(a);
+    CHECK(i > 0 && i < 32766);
+    nmhook_attr(2);
+    nmhook_taken((unsigned)(32766 - i));
+    CHECK(tmpnam(a) == a && strcmp(a, "TMP32767.$$$") == 0);
+    CHECK(nmhook_count() == (unsigned)(32767 - i));
+    nmhook_attr(2);
+    CHECK(tmpnam(a) == a && strcmp(a, "TMP00001.$$$") == 0);
+    CHECK(nmhook_count() == 1);
+    /* and with TMP00001.$$$ to TMP00003.$$$ taken after a rollover */
+    nmhook_attr(2);
+    nmhook_taken((unsigned)(32766 - 1));
+    CHECK(tmpnam(a) == a && strcmp(a, "TMP32767.$$$") == 0);
+    nmhook_attr(2);
+    nmhook_taken(3);
+    CHECK(tmpnam(a) == a && strcmp(a, "TMP00004.$$$") == 0);
+    CHECK(nmhook_count() == 4);
+    nmhook_attr(0);
+    CHECK(!exists("TMP32767.$$$") && !exists("TMP00004.$$$"));
 
     /* the next tmpfile works, so nothing was left open or claimed */
     CHECK((fp = tmpfile()) != NULL && fclose(fp) == 0);

@@ -9,6 +9,10 @@
 ;   void __cdecl nmhook_attr(unsigned err);
 ;       fail every 4300h with DOS error err from now on (0: let them
 ;       through), and count them from 0
+;   void __cdecl nmhook_taken(unsigned n);
+;       let the next n 4300h calls succeed (the name taken: an archive
+;       file), whatever nmhook_attr chose, which applies after them;
+;       0FFFFh takes more than TMP_MAX names, so every name is taken
 ;   unsigned __cdecl nmhook_count(void);
 ;       the 4300h calls since nmhook_attr
 ;   void __cdecl nmhook_open(int on);
@@ -25,6 +29,7 @@ _TEXT   segment word public 'CODE'
 old21   dd      0
 attr    dw      0
 count   dw      0
+taken   dw      0
 redir   db      0
 target  db      'NMHOOK.DAT', 0
 
@@ -39,12 +44,22 @@ chain:
         jmp     dword ptr cs:old21
 getattr:
         inc     cs:count
+        cmp     cs:taken, 0
+        jne     istaken
         cmp     cs:attr, 0
         je      chain
         mov     ax, cs:attr
         push    bp
         mov     bp, sp
         or      word ptr [bp + 6], 1    ; CF set in the flags IRET restores
+        pop     bp
+        iret
+istaken:
+        dec     cs:taken
+        mov     cx, 20h                 ; an archive file
+        push    bp
+        mov     bp, sp
+        and     word ptr [bp + 6], 0FFFEh       ; CF clear
         pop     bp
         iret
 reopen:
@@ -99,6 +114,16 @@ _nmhook_attr proc CDIST
         pop     bp
         ret
 _nmhook_attr endp
+
+        public  _nmhook_taken
+_nmhook_taken proc CDIST
+        push    bp
+        mov     bp, sp
+        mov     ax, [bp + ARG0]
+        mov     cs:taken, ax
+        pop     bp
+        ret
+_nmhook_taken endp
 
         public  _nmhook_count
 _nmhook_count proc CDIST
