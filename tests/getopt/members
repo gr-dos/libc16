@@ -6,3 +6,5 @@ goargs: args argv bufhook cstart doserr errno fdtab fputs getopt stderr strcmp s
 # gojay links crt/getopt.c built with -j before the library, so the
 # library's getopt member is not linked; the -j object needs the same.
 gojay: bufhook cstart doserr errno fdtab fputs stderr strlen write
+# gostream redirects and buffers stderr itself; getopt adds only itself.
+gostream: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab fflush fmode fputs free freopen getopt malloc memcmp memcpy open read setvbuf stderr stdhome strlen tmphook unlink write
