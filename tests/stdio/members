@@ -1,15 +1,16 @@
 # Each test program links only the members it calls.
 
-stdio: cstart close doserr errno fclose fdtab fflush fgetc fgets fopen fputc fputs getc open putc putchar read setmode stderr stdin stdout strcmp strcpy strlen ungetc write streams bufhook
+stdio: cstart close doserr errno fclose fdtab fflush fgetc fgets fmode fopen fputc fputs getc open putc putchar read setmode stderr stdin stdout strcmp strcpy strlen ungetc write streams bufhook
 stdinrd: cstart doserr errno fdtab fgetc fgets fputs read stdin stdout strlen write bufhook
-rdwr: cstart close doserr errno fclose fdtab fgetc fopen fread fwrite memcmp memcpy memset open read stdout ungetc write streams bufhook
-seek: close cstart doserr errno fclose fdtab fgetc fopen fputc fputs fread fseek ftell lseek memcmp memcpy open read strlen ungetc write streams bufhook
-clear: clearerr close cstart doserr errno fclose fdtab fgetc fopen fputc open read ungetc write streams bufhook
-fdopen: close cstart doserr dup errno fclose fdopen fdtab fgetc fgets fopen fputc fputs lseek memcmp open read setmode strcmp streams strlen write bufhook
-update: close cstart doserr errno fclose fdopen fdtab fflush fgetc fgets fopen fputc fputs fread fseek ftell lseek memcmp memcpy open read strcmp streams strlen unlink write bufhook
-updbuf: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgets fopen fputs free fseek ftell malloc memcpy open read setbuf setvbuf strcmp streams strlen unlink write
+rdwr: cstart close doserr errno fclose fdtab fgetc fmode fopen fread fwrite memcmp memcpy memset open read stdout ungetc write streams bufhook
+seek: close cstart doserr errno fclose fdtab fgetc fmode fopen fputc fputs fread fseek ftell lseek memcmp memcpy open read strlen ungetc write streams bufhook
+clear: clearerr close cstart doserr errno fclose fdtab fgetc fmode fopen fputc open read ungetc write streams bufhook
+fdopen: close cstart doserr dup errno fclose fdopen fdtab fgetc fgets fmode fopen fputc fputs lseek memcmp open read setmode strcmp streams strlen write bufhook
+update: close cstart doserr errno fclose fdopen fdtab fflush fgetc fgets fmode fopen fputc fputs fread fseek ftell lseek memcmp memcpy open read strcmp streams strlen unlink write bufhook
+updbuf: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgets fmode fopen fputs free fseek ftell malloc memcpy open read setbuf setvbuf strcmp streams strlen unlink write
 putsget: bufexit bufhook bufio cstart doserr errno fdtab fflush fgetc fputc fputs free getchar malloc memcpy puts read setvbuf stdin stdout strlen write
-rewind: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgets fopen fputc fputs free fseek ftell malloc memcpy open read rewind setvbuf strcmp streams strlen ungetc unlink write
+rewind: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgets fmode fopen fputc fputs free fseek ftell malloc memcpy open read rewind setvbuf strcmp streams strlen ungetc unlink write
 perror: bufexit bufhook bufio close cstart doserr dup2 errno fdtab fflush fputs free malloc memcpy open perror setvbuf stderr strerror strlen write
 perrchk: close cstart doserr errno fdtab memcmp open read strlen
-fpos: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgetpos fgets fopen fputs free fseek fsetpos ftell malloc memcpy open read remove setvbuf strcmp streams strlen ungetc write
+fpos: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgetpos fgets fmode fopen fputs free fseek fsetpos ftell malloc memcpy open read remove setvbuf strcmp streams strlen ungetc write
+freopen: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab fflush fgetc fgets fmode fopen fputc fputs fread free freopen fseek ftell malloc memcpy open puts read setvbuf stderr stdin stdout strcmp streams strlen ungetc unlink write

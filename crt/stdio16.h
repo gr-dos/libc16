@@ -20,6 +20,10 @@ extern FILE __libc16_streams[STREAMS];
  * EMFILE if every slot is in use. */
 FILE *__libc16_stream(void);
 
+/* fopen's mode (crt/fmode.c): the open flags, with the stream's _IOREAD
+ * and _IOWRT in *flag; or -1 with errno EINVAL. */
+int __libc16_fmode(const char *mode, unsigned char *flag);
+
 /* After a DOS error err in fseek or ftell: moves fp's handle back to
  * here, or if that fails too, discards the buffer, the pushed-back byte
  * and a byte kept by read. Sets errno from err and returns -1 (ftell). */
