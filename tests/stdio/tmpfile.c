@@ -104,13 +104,28 @@ int main(void)
     set_drive(2);
     CHECK(!exists("TMP00011.$$$"));
 
+    /* closing and reopening the standard streams, outside the table,
+     * while a temporary file is open: the hook leaves it alone (#83, PR
+     * #81 F2), and the unrelated files are kept */
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00012.$$$"));
+    CHECK((i = dup(2)) > 2);
+    CHECK(fclose(stderr) == 0 && exists("TMP00012.$$$"));
+    CHECK(freopen("STDERR.TXT", "w", stderr) == stderr && exists("TMP00012.$$$"));
+    CHECK(fputs("err", stderr) == 0 && fclose(stderr) == 0);
+    CHECK(dup2(i, 2) == 0 && close(i) == 0);
+    CHECK(freopen("STDERR.TXT", "r", stdin) == stdin && exists("TMP00012.$$$"));
+    CHECK(fgets(got, sizeof got, stdin) != NULL && strcmp(got, "err") == 0);
+    CHECK(fclose(stdin) == 0 && exists("TMP00012.$$$"));
+    CHECK(holds("STDERR.TXT", "err") && unlink("STDERR.TXT") == 0);
+    CHECK(fclose(fp) == 0 && !exists("TMP00012.$$$"));
+
     /* freopen whose new open fails: the temporary file is closed and
      * removed all the same, through the hook fclose uses, and its slot is
      * free (#83, PR #80 F3) */
-    CHECK((fp = tmpfile()) != NULL && exists("TMP00012.$$$"));
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00013.$$$"));
     errno = 0;
     CHECK(freopen("NODIR\\X.TXT", "w", fp) == NULL && errno == ENOENT);
-    CHECK(!exists("TMP00012.$$$"));
+    CHECK(!exists("TMP00013.$$$"));
     for (i = 0; i < 5; i++)
         CHECK((fps[i] = fopen("PLAIN.TXT", "r")) != NULL);
     for (i = 0; i < 5; i++)

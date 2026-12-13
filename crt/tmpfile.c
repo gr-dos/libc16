@@ -15,15 +15,19 @@
 #include <sys/stat.h>
 #include "stdio16.h"
 
-/* After fp has been closed: removes its file if it is temporary. */
+/* After fp has been closed: removes its file if it is temporary. fp may
+ * be stdin, stdout or stderr, outside the table, so it is compared with
+ * each slot rather than subtracted from the table's address. */
 static void tmpdel(FILE *fp)
 {
-    unsigned i = (unsigned)(fp - __libc16_streams);
+    FILE *s = __libc16_streams;
+    char *path = __libc16_tmps[0];
 
-    if (i < STREAMS && __libc16_tmps[i][0] != '\0') {
-        (void)unlink(__libc16_tmps[i]);
-        __libc16_tmps[i][0] = '\0';
-    }
+    for (; s != __libc16_streams + STREAMS; s++, path += FILENAME_MAX)
+        if (s == fp && *path != '\0') {
+            (void)unlink(path);
+            *path = '\0';
+        }
 }
 
 void __libc16_tmpdone(void)
