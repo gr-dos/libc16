@@ -82,6 +82,8 @@ Found by experiment (C90 coverage decision Q6), compiling `__cdecl` functions th
 
 So a structure-returning library function costs its own static object (the structure's size, in `CONST`), and it is not reentrant: an interrupt handler, or a `SIGINT` handler, that calls the same function between the callee's copy and the caller's can change the value the caller reads. C89 lets a signal handler call no library function but `signal` anyway. `div` and `ldiv` (`docs/spec/stdlib.md`) are the first library functions to return structures (*tested*: `tests/stdlib/div`).
 
+The experiments are kept as a regression test, `tests/sret`, in every model (*tested*): 1-, 2-, 3-, 4- and 8-byte structures (and an 8-byte one of `int`, `long` and `int`) keep their sizes, come back with their values, and two results of the same function are independent copies. The convention is checked independently of wcc on each side: a hand-written callee (`tests/sret/sretasm.asm`) fills a static object in `DGROUP`, returns its offset in `AX` and changes `DX` and `ES` (and `DS` with far data), and C callers read it correctly; a hand-written caller calls C callees and finds every byte at `DGROUP`:`AX`.
+
 ### Callbacks
 
 Library functions that take function pointers (`qsort`, `bsearch`, `atexit` and so on) take `__cdecl` function-pointer types. Passing a default-convention function is a compile error, E1071 (*tested*), so the application must declare its callback `__cdecl`.

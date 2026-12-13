@@ -111,7 +111,7 @@ SUITE_EXES := $(patsubst tests/%.c,$(TEST)/%.EXE,$(SUITE_SRCS))
 TEST_OBJS := $(patsubst %,$(TEST)/startup/%.obj,$(STARTUP)) $(TEST)/startup/codepad.obj $(TEST)/startup/codeodd.obj \
 	$(TEST)/startup/ownstart.obj $(TEST)/startup/ownent.obj \
 	$(TEST)/startup/inittab.obj $(TEST)/startup/finitab.obj \
-	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/signal/sigasm.obj \
+	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/sret/sretasm.obj $(TEST)/signal/sigasm.obj \
 	$(TEST)/support/testio.obj \
 	$(SUITE_EXES:.EXE=.obj)
 
@@ -174,6 +174,9 @@ $(foreach p,setvbuf wfail wcount putsfail perrfail,$(TEST)/stdbuf/$(p).EXE) $(TE
 
 # dos also links a helper that calls int86x with a chosen ES.
 $(TEST)/dos/dos.EXE: $(TEST)/dos/esafter.obj
+
+# sret also links its hand-written callees and caller.
+$(TEST)/sret/sret.EXE: $(TEST)/sret/sretasm.obj
 
 # setjmp also links its assembly checks.
 $(TEST)/setjmp/setjmp.EXE: $(TEST)/setjmp/sjasm.obj
