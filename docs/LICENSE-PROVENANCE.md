@@ -80,13 +80,11 @@ libc16's own source is MIT (`LICENSE`). Licensing is a release gate (DESIGN.md Â
 | `assert`; `<float.h>` and `<assert.h>` | `crt/assert.c`, `include/assert.h`, `include/float.h` | `docs/spec/assert.md`, `docs/spec/float.md` | Claude (Opus 5.5), one session for spec, tests and code | Written from the spec; see "`<float.h>` and `<assert.h>`" | approved by Graham Ollis, 2026-12-13 |
 | `strnlen`, `strcasec`, `strncase`, `getopt`; `<stdint.h>`, `<stdbool.h>`, `<strings.h>` and `<unistd.h>` | `crt/strnlen.c`, `crt/strcasec.asm`, `crt/strncase.asm`, `crt/getopt.c`, `include/stdint.h`, `include/stdbool.h`, `include/strings.h`, `include/unistd.h` | `docs/spec/string.md`, `docs/spec/getopt.md`, `docs/spec/stdint.md`, `docs/spec/stdbool.md` | Claude (Opus 5.5), one session for spec, tests and code | Written from the spec; see "Post-C90 additions" | approved by Graham Ollis, 2026-12-13 |
 
-**Review status at 1.00.** The Review column records a maintainer's approval of a row's provenance. Rows without one, marked 
-"human review pending", are written, specified, tested and audited like the rest, but their provenance has not yet been reviewed 
-by a human. At 1.00 that is 25 of the 56 rows: the 64-bit arithmetic helpers (`i8m`, `u8div`, `u8d`, `i8d`, `i8ls`, `i8rs`, 
-`u8rs`), the number formatting members (`ultoa`, `ltoa`, `strtoul`), `getch` and `putch`, `glob` and `globfree`, and every row 
-from the `LIBC16_KITCHEN16` opt-in on: the C90 additions of #51 to #61, the review changes of #83 and #87, and the post-C90 
-additions of #63. Releasing with them pending, or reviewing them first, is the maintainer's decision; the release report records 
-which (`docs/RELEASE-1.00.md`).
+**Review status at 1.00.** The Review column records a maintainer's approval of a row's provenance. At 1.00 all 56 rows
+are approved: 31 on 2026-12-11, and on 2026-12-13, before the release, the remaining 25: the 64-bit arithmetic helpers (`i8m`,
+`u8div`, `u8d`, `i8d`, `i8ls`, `i8rs`, `u8rs`), the number formatting members (`ultoa`, `ltoa`, `strtoul`), `getch` and
+`putch`, `glob` and `globfree`, and every row from the `LIBC16_KITCHEN16` opt-in on: the C90 additions of #51 to #61, the review
+changes of #83 and #87, and the post-C90 additions of #63.
 
 ### Strings, I/O, streams, the DOS interface, character classes, time and files
 

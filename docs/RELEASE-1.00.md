@@ -170,7 +170,7 @@ perl16's run found the same layout-only effect in five of its objects (two test 
 - **Emulated only.** libc16's own DOS runs, and the consumers' but GR-DOS's, are DOSBox-X with an 8086 CPU (`cputype=8086`), whose DOS reports version 5. 17 of GR-DOS's 37 test targets boot GR-DOS itself (MS-DOS 4.00 sources) in QEMU; the rest run on the host. No real 8086/8088 hardware and no DOS 2.x system was used; `docs/ABI.md`, "DOS 2.0", checks DOS 2.0 compatibility against Microsoft's MS-DOS 2.0 `SYSCALL.DOC` instead, as before.
 - **8086 instructions** are checked statically for every library member and test object (`scripts/check-8086`) and by running under DOSBox-X's 8086 core.
 - **Known issues** are those in `docs/ABI.md`, "Known issues": the far `long long` `*`, `/`, `%` helpers (`__I8ME` and the like) are not provided; the 8086's `INT_MIN / 1`; library paths not reproducible across checkouts.
-- **Provenance review.** 25 of the 56 module rows of `docs/LICENSE-PROVENANCE.md` are written, specified, tested and audited but await a maintainer's provenance review, every C90 addition since 0.22 among them (the paragraph after its table). This needs the maintainer's disposition before tagging: release with them pending, as earlier releases shipped the rows that predate 1.00, or review them first.
+- **Provenance review.** All 56 module rows of `docs/LICENSE-PROVENANCE.md` are approved by the maintainer. 25 of them, every C90 addition since 0.22 among them, were reviewed on 2026-12-13 for this release (the paragraph after its table).
 
 ## 7. Criteria (§9.1)
 
@@ -184,4 +184,4 @@ perl16's run found the same layout-only effect in five of its objects (two test 
 | 6 | `docs/ABI.md` names libkitchen16's dependencies and the 1.00 policy | met | `docs/ABI.md`, "Cross-library ABI" and "Policy" (#52) |
 | 7 | The matrix updated to 1.00 and shipped | met | matrix version 1.00; in the ZIP, checked by `scripts/check-dist` |
 
-**For the maintainer, before tagging:** approval of this report and the release PR; the disposition of the provenance rows still awaiting review (§6). Merging the PR publishes v1.00 through the release workflow (README.md, "Releasing"); its assets and checksums are then to be checked and the release recorded in #47.
+**For the maintainer, before tagging:** approval of this report and the release PR. (The provenance review of §6 is done.) Merging the PR publishes v1.00 through the release workflow (README.md, "Releasing"); its assets and checksums are then to be checked and the release recorded in #47.
