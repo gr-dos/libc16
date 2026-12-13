@@ -15,9 +15,15 @@
 #define MIN_DAYS (-24856L)
 #define MIN_SECS 74752L
 
-/* Daylight saving time is never in effect within this many days of
- * either end of time_t's range (December and January), so the check can
- * use a time_t there without overflow. */
+/* The daylight saving check converts the local time to a long, days *
+ * 86400 plus the seconds of the day, then subtracts an hour: for |days| <
+ * 24800 that is within 2,142,716,399 of 0 and cannot overflow. Day 24800
+ * is 2037-11-25 and day -24800 1902-02-07; under the US rules (second
+ * Sunday in March to first Sunday in November, in every year) daylight
+ * saving time ends by November 7 and starts no earlier than March 8, so
+ * no date the check skips is in daylight saving time, and skipping it
+ * gives the same answer (standard time). See docs/spec/time.md, mktime,
+ * "Bounds". */
 #define DST_DAYS 24800L
 
 /* Moves whole days from *secs to *days, leaving *secs from 0 to 86399 */
@@ -42,8 +48,16 @@ time_t __cdecl mktime(struct tm *tm)
     if (!__libc16_tzdone)
         tzset();
 
-    /* Years and months. Outside 1800 to 2140 no other member can bring
-     * the time back into range. */
+    /* Years and months. Once tm_mon is folded into the year, the other
+     * members move the time at most 34,156 days forward (tm_mday 32767 is
+     * 32766 days; 32767 hours, minutes and seconds 119,959,987 seconds,
+     * 1,388.4 days; the largest offset, 24:59:59, and an hour of daylight
+     * saving, 1.1 days) and 34,159 back (tm_mday -32768, -119,963,648
+     * seconds, the offset). From the latest start of a year before 1800,
+     * 1799-12-01, that reaches 1893-06-06, and from the earliest after
+     * 2140, 2141-01-01, back to 2047-06-24: both outside time_t's range
+     * (1901-12-13 to 2038-01-19). So these bounds reject only times that
+     * are out of range anyway, and keep y in an int. */
     mon = tm->tm_mon % 12;
     y = tm->tm_year + 1900L + tm->tm_mon / 12;
     if (mon < 0) {
