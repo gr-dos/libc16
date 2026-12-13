@@ -4,3 +4,4 @@ arith   0  arith
 regs    0  regs
 lmul    0  lmul
 lldiv   0  lldiv
+idivmin 0  idivmin

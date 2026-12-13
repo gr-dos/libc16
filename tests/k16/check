@@ -1,0 +1,78 @@
+#!/bin/sh
+#
+# The optional integration of libc16 with libkitchen16 (make check-k16;
+# docs/CONSUMERS.md, "libkitchen16"; #83, PR #82). Fetches and verifies
+# the pinned libkitchen16 release (tests/k16/fetch), then, for one model:
+#
+#  - compiles the programs of tests/k16 as a consumer does, libkitchen16's
+#    include directory after libc16's (they have no header in common), with
+#    -fpc, links each with
+#    libkitchen16's library then LIBRARY (libc16), and runs them under
+#    DOSBox-X (tests/k16/runs): k16fmt with and without -j (k16fmtj),
+#    k16math, and k16umb without and with the opt-in (k16umbo);
+#  - builds k16hdr with and without LIBC16_KITCHEN16, the real parts on the
+#    path, linking libc16 alone, and requires the two programs to be
+#    identical.
+#
+# usage: tests/k16/check MODEL LIBRARY TESTIO-OBJ OUTDIR WCC-FLAGS...
+#
+# The environment must have Open Watcom's tools on PATH (build/tools.env).
+
+set -eu
+
+model=$1 lib=$2 testio=$3 out=$4
+shift 4
+FLAGS=$*
+root=$(cd "$(dirname "$0")/../.." && pwd)
+k16=$("$root/tests/k16/fetch")
+case $model in
+  s) k16lib=LIBK16.LIB ;;
+  c) k16lib=LIBK16C.LIB ;;
+  l) k16lib=LIBK16L.LIB ;;
+  *) echo "usage: $0 s|c|l LIBRARY TESTIO-OBJ OUTDIR WCC-FLAGS..." >&2; exit 2 ;;
+esac
+mkdir -p "$out"
+failed=0
+
+# compile NAME SOURCE FLAGS...: OUT/NAME.obj, as a consumer of both;
+# any diagnostics go to OUT/NAME.err, not the current directory
+compile() {
+  name=$1 src=$2
+  shift 2
+  wcc "$@" -I"$k16/include" -fpc -fo="$out/$name.obj" -fr="$out/$name.err" "$root/tests/k16/$src.c"
+}
+
+# link NAME LIBRARIES...: OUT/NAME.EXE with the test support object
+link() {
+  name=$1
+  shift
+  libs=
+  for l in "$@"; do libs="$libs library $l"; done
+  wlink option quiet, nodefaultlibs, map="$out/$name.MAP" format dos name "$out/$name.EXE" \
+    file "$out/$name.obj" file "$testio" $libs
+}
+
+for p in "k16fmt k16fmt -DLIBC16_KITCHEN16" "k16fmtj k16fmt -DLIBC16_KITCHEN16 -j" \
+         "k16math k16math -DLIBC16_KITCHEN16" "k16umb k16umb" "k16umbo k16umb -DLIBC16_KITCHEN16"; do
+  set -- $p
+  name=$1 src=$2
+  shift 2
+  compile "$name" "$src" "$@" $FLAGS
+  link "$name" "$k16/lib/$k16lib" "$lib"
+done
+
+for v in 0 1; do
+  d=
+  [ $v = 1 ] && d=-DLIBC16_KITCHEN16
+  compile "k16hdr$v" k16hdr $d $FLAGS
+  link "k16hdr$v" "$lib"
+done
+if cmp -s "$out/k16hdr0.EXE" "$out/k16hdr1.EXE"; then
+  echo "ok k16hdr: the opt-in changes nothing in a program that does not call libkitchen16"
+else
+  echo "not ok k16hdr: k16hdr0.EXE and k16hdr1.EXE differ"
+  failed=1
+fi
+
+"$root/tests/run-dos" "$out" "$root/tests/k16/runs" || failed=1
+exit $failed

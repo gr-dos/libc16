@@ -195,5 +195,5 @@ size_t __cdecl strftime(char *s, size_t max, const char *format, const struct tm
     if (o.full)
         return 0;
     *o.p = '\0';
-    return o.p - s;
+    return (unsigned)o.p - (unsigned)s;
 }

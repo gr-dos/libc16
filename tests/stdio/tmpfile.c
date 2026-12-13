@@ -104,6 +104,47 @@ int main(void)
     set_drive(2);
     CHECK(!exists("TMP00011.$$$"));
 
+    /* closing and reopening the standard streams, outside the table,
+     * while a temporary file is open: the hook leaves it alone (#83, PR
+     * #81 F2), and the unrelated files are kept */
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00012.$$$"));
+    CHECK((i = dup(2)) > 2);
+    CHECK(fclose(stderr) == 0 && exists("TMP00012.$$$"));
+    CHECK(freopen("STDERR.TXT", "w", stderr) == stderr && exists("TMP00012.$$$"));
+    CHECK(fputs("err", stderr) == 0 && fclose(stderr) == 0);
+    CHECK(dup2(i, 2) == 0 && close(i) == 0);
+    CHECK(freopen("STDERR.TXT", "r", stdin) == stdin && exists("TMP00012.$$$"));
+    CHECK(fgets(got, sizeof got, stdin) != NULL && strcmp(got, "err") == 0);
+    CHECK(fclose(stdin) == 0 && exists("TMP00012.$$$"));
+    CHECK(holds("STDERR.TXT", "err") && unlink("STDERR.TXT") == 0);
+    CHECK(fclose(fp) == 0 && !exists("TMP00012.$$$"));
+
+    /* freopen whose new open fails: the temporary file is closed and
+     * removed all the same, through the hook fclose uses, and its slot is
+     * free (#83, PR #80 F3) */
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00013.$$$"));
+    errno = 0;
+    CHECK(freopen("NODIR\\X.TXT", "w", fp) == NULL && errno == ENOENT);
+    CHECK(!exists("TMP00013.$$$"));
+    for (i = 0; i < 5; i++)
+        CHECK((fps[i] = fopen("PLAIN.TXT", "r")) != NULL);
+    for (i = 0; i < 5; i++)
+        CHECK(fclose(fps[i]) == 0);
+
+    /* freopen that fails before closing (a bad mode, a null path): the
+     * temporary stream stays open, usable and tracked, and fclose still
+     * removes its file (#87 F5) */
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00014.$$$"));
+    CHECK(fputs("tmp", fp) == 0);
+    errno = 0;
+    CHECK(freopen("X.TXT", "q", fp) == NULL && errno == EINVAL);
+    errno = 0;
+    CHECK(freopen(NULL, "w", fp) == NULL && errno == EINVAL);
+    CHECK(exists("TMP00014.$$$") && !exists("X.TXT"));
+    CHECK(fputs("more", fp) == 0 && fseek(fp, 0L, SEEK_SET) == 0);
+    CHECK(fread(got, 1, 7, fp) == 7 && memcmp(got, "tmpmore", 7) == 0);
+    CHECK(fclose(fp) == 0 && !exists("TMP00014.$$$"));
+
     CHECK((plain = fopen("TMP00002.$$$", "r")) != NULL);
     CHECK(fgets(got, sizeof got, plain) != NULL && strcmp(got, "keep") == 0);
     CHECK(fclose(plain) == 0);

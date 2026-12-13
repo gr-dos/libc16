@@ -66,7 +66,9 @@ int __libc16_bufset(FILE *fp, char *buf, int mode, unsigned size,
  *
  * crt/tmpnam.c: __libc16_tmpname stores the name numbered n (1 to TMP_MAX)
  * in buf; __libc16_tmpnext stores the next name that does not exist and
- * returns its number, or 0 with errno EEXIST if every name exists.
+ * returns its number, or 0 with errno EEXIST if every name exists, or with
+ * errno and _doserrno from DOS if checking a name fails otherwise than
+ * "file not found".
  *
  * crt/tmphook.c: the removal fclose and freopen call after closing a
  * stream, null until tmpfile sets it.
@@ -80,6 +82,11 @@ unsigned __libc16_tmpnext(char *buf);
 extern void (*__libc16_tmpdel)(FILE *fp);
 extern char __libc16_tmps[STREAMS][FILENAME_MAX];
 void __libc16_tmpdone(void);
+
+/* crt/stdhome.asm: 0, 1 or 2 if fp is stdin, stdout or stderr (the
+ * handle freopen puts it on), -1 otherwise; it refers to the three
+ * streams weakly, so it links none of them. */
+int __cdecl __libc16_stdhome(FILE *fp);
 
 /* Set by crt/bufexit.asm once the termination table has flushed the
  * streams: no stream gets a buffer after that. */

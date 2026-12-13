@@ -39,7 +39,32 @@ asctime 0 asctime utc
 set TZ=EST5EDT
 mktimest 0 mktime est
 asctimes 0 asctime est
+set TZ=UTC0
+mktutc0 0 mktime utc0
+set TZ=CET-1
+mktcet 0 mktime cet
+set TZ=NST3:30
+mktnst 0 mktime nst
+set TZ=WWW24:59:59
+mktwest 0 mktime west
+set TZ=EEE-24:59:59
+mkteast 0 mktime east
+set TZ=WWW24:59:59DDD
+mktwestd 0 mktime westd
+set TZ=EEE-24:59:59DDD
+mkteastd 0 mktime eastd
 set TZ=
+
+# mktime, asctime and ctime each alone, for what they link
+# (tests/time/members)
+mkonly 0 mkonly
+asconly 0 asconly
+ctonly 0 ctonly
+
+# clock's conversion, deterministic, against tests/time/mkclock's values
+clkconv 0 clkconv
+# and the interrupt and BIOS midnight flags it must leave alone
+clkflag 0 clkflag
 
 # clock (docs/spec/time.md); sets the DOS time to 23:59:59.50 and back
 ticks 0 ticks

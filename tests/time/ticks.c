@@ -1,8 +1,12 @@
-/* clock (docs/spec/time.md): elapsed milliseconds from the BIOS tick
- * count. Reads the count itself to compare; sets the private state to
- * check the conversion and the overflow; sets the DOS time to just
- * before midnight to check the wrap, and sets the date and time back at
- * the end. */
+/* clock (docs/spec/time.md) against the live BIOS tick count: the
+ * conversion and the overflow are checked deterministically in
+ * tests/time/clkconv, so this checks only what needs the timer running.
+ * Each result is bracketed by the count read just before and just after
+ * the call, rather than held to a fixed time since startup or a one-tick
+ * window, so that a slow machine cannot fail it. Every wait for the count
+ * is bounded, so that a stopped timer fails the test instead of hanging
+ * it. It sets the DOS time to just before midnight to check the wrap, and
+ * sets the date and time back afterwards, whatever happened. */
 
 #include <time.h>
 #include "check.h"
@@ -56,88 +60,89 @@ static long expect(long t)
     return (long)((unsigned long long)t * 65536000ULL / 1193182UL);
 }
 
-/* Waits until the count has moved n times */
+/* Polls of the count before a wait gives up: far more than a tick (55 ms)
+ * takes on any machine that can run this, yet a few seconds at most */
+#define POLLS 2000000UL
+
+static int stopped;     /* a wait gave up: the timer is not running */
+
+/* Waits until the count has moved n times, or gives up */
 static unsigned long wait_ticks(unsigned n)
 {
-    unsigned long t = bios_ticks(), u;
+    unsigned long t = bios_ticks(), u, polls;
 
     while (n-- > 0) {
-        while ((u = bios_ticks()) == t)
-            ;
+        for (polls = 0; (u = bios_ticks()) == t; polls++)
+            if (polls == POLLS) {
+                stopped = 1;
+                return t;
+            }
         t = u;
     }
     return t;
 }
 
+/* clock() bracketed by the count: its result must lie between the times
+ * of the counts read just before and just after it (unless it counted a
+ * midnight wrap in between, which only the midnight check below does) */
+static clock_t bracketed(void)
+{
+    unsigned days = __libc16_clock_days;
+    long base = (long)days * 1573040L - __libc16_clock_start;
+    unsigned long a, b;
+    clock_t c;
+
+    a = bios_ticks();
+    c = clock();
+    b = bios_ticks();
+    if (b >= a && __libc16_clock_days == days)
+        CHECK(c >= expect(base + (long)a) && c <= expect(base + (long)b));
+    return c;
+}
+
 int main(void)
 {
-    unsigned long date, now, t0, t1;
+    unsigned long date, now, t0, t1, polls;
     clock_t c, c0, c1;
-    long tt;
     unsigned i;
 
     CHECK(CLOCKS_PER_SEC == 1000 && sizeof (clock_t) == 4 && (clock_t)-1 < 0);
 
-    /* the start: a few ticks at most before main */
-    c = clock();
-    CHECK(c >= 0 && c < 300);
+    /* the start: the count at startup is at or before the first call */
+    c = bracketed();
+    CHECK(c >= 0 && __libc16_clock_days == 0);
 
-    /* it never decreases, and advances 54 or 55 ms a tick */
-    t0 = wait_ticks(1);
+    /* it never decreases, and each result is the count's time */
     c0 = clock();
-    for (i = 0; i < 40; i++) {
-        c = clock();
+    for (i = 0; i < 20 && !stopped; i++) {
+        c = bracketed();
+        CHECK(c >= c0);
+        c0 = c;
         wait_ticks(1);
-        c1 = clock();
-        CHECK(c1 >= c);
     }
-    t1 = bios_ticks();
-    c1 = clock();
-    CHECK(c1 - c0 >= (long)(t1 - t0 - 1) * 54 && c1 - c0 <= (long)(t1 - t0 + 1) * 55);
+    CHECK(!stopped);
 
-    /* the exact conversion, with T set through the private state */
-    now = wait_ticks(1);
-    __libc16_clock_last = now;
-    __libc16_clock_days = 0;
-    __libc16_clock_start = (long)now - 1000L;
-    t1 = bios_ticks();
-    c = clock();
-    CHECK(c == expect(1000L + (long)(t1 - now)) || c == expect(1001L + (long)(t1 - now)));
-    __libc16_clock_days = 3;
-    __libc16_clock_start = (long)now - 12345L;
-    t1 = bios_ticks();
-    c = clock();
-    tt = 3L * 1573040L + 12345L + (long)(t1 - now);
-    CHECK(c == expect(tt) || c == expect(tt + 1));
-
-    /* the last value before overflow, then -1 */
-    now = wait_ticks(1);
-    __libc16_clock_last = now;
-    __libc16_clock_days = 24;
-    __libc16_clock_start = (long)now - (39098187L - 24L * 1573040L) + 3;   /* 3 ticks short */
-    c = clock();
-    CHECK(c > 2147483000L && c <= 2147483605L);
-    wait_ticks(4);
-    CHECK(clock() == (clock_t)-1);
-    CHECK(clock() == (clock_t)-1);
-
-    /* midnight: restart the state, set 23:59:59.50, wait for the wrap */
+    /* midnight: restart the state, set 23:59:59.50, wait for the wrap
+     * (bounded), and then always set the date and time back */
     date = get_date();
     now = get_time();
     __libc16_clock_last = bios_ticks();
     __libc16_clock_days = 0;
     __libc16_clock_start = (long)__libc16_clock_last;
-    CHECK(set_time(23 << 8 | 59, 59 << 8 | 50) == 0);
-    c0 = clock();
-    t0 = bios_ticks();
-    while ((t1 = bios_ticks()) >= t0)
-        t0 = t1;
-    c1 = clock();
-    CHECK(__libc16_clock_days == 1);
-    CHECK(c1 > c0 && c1 - c0 < 2000);
-    wait_ticks(2);
-    CHECK(clock() > c1);
-
+    if (set_time(23 << 8 | 59, 59 << 8 | 50) == 0) {
+        c0 = clock();
+        t0 = bios_ticks();
+        for (polls = 0; (t1 = bios_ticks()) >= t0 && polls < 40 * POLLS; polls++)
+            t0 = t1;
+        c1 = clock();
+        CHECK(t1 < t0);         /* the count wrapped */
+        CHECK(__libc16_clock_days == 1);
+        CHECK(c1 > c0 && c1 - c0 < 2000);
+        wait_ticks(2);
+        CHECK(clock() > c1 && !stopped);
+    } else {
+        CHECK(0);
+    }
     /* the date and time as they were (a day later if the test crossed a
      * real midnight is not worth handling) */
     CHECK(set_date((unsigned)(date >> 16), (unsigned)date) == 0);

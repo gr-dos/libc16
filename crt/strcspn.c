@@ -9,8 +9,8 @@ size_t __cdecl strcspn(const char *s, const char *reject)
     for (p = s; *p != '\0'; p++) {
         for (r = reject; *r != '\0'; r++) {
             if (*r == *p)
-                return p - s;
+                return (unsigned)p - (unsigned)s;
         }
     }
-    return p - s;
+    return (unsigned)p - (unsigned)s;
 }

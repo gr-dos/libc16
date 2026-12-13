@@ -12,11 +12,17 @@ putsget 0 putsget <GETCHAR.TXT
 rewind 0 rewind
 perror 0 perror
 perrchk 0 perrchk
+perrfre 0 perrfre
 fpos 0 fpos
 freopen 0 freopen
+frestd  0 frestd
+freonly 0 freonly
 tmpnam  0 tmpnam
 tmpfile 0 tmpfile
 tmpexit 0 tmpexit
+aetmp   0 aetmp
 
 # a floppy image for tmpfile's change of drive
 mount D TMPVOL
+tmpfail 0 tmpfail
+tnonly  0 tnonly

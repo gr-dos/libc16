@@ -1,5 +1,7 @@
 /* bsearch (docs/spec/stdlib.md): every element and every gap of sorted
- * arrays of ints and 7-byte records of 0 to 3 and 1,000 elements; compar
+ * arrays of ints and 7-byte records of 0 to 3 and 1,000 elements; arrays
+ * with duplicate keys, all equal or in groups, where any matching element
+ * may be returned, and misses between the groups; compar
  * gets the key first and an element of the array second; at most
  * floor(log2 n) + 1 calls. */
 
@@ -93,6 +95,30 @@ static void search_recs(unsigned n)
     }
 }
 
+/* n ints in groups of g equal keys: 2, ..., 2, 6, ..., 6, 10, ... */
+static void search_dups(unsigned n, unsigned g)
+{
+    unsigned i;
+    int k;
+    int *r;
+
+    for (i = 0; i < n; i++)
+        ints[i] = (int)(i / g * 4 + 2);
+    lo = ints;
+    hi = ints + n;
+    for (k = 0; k <= (int)((n - 1) / g * 4 + 4); k++) {
+        calls = 0;
+        thekey = &k;
+        r = bsearch(&k, ints, n, sizeof ints[0], cmp_int);
+        if (k % 4 == 2)
+            /* any element of the group: in the array, aligned, equal */
+            CHECK(r != NULL && r >= ints && r < ints + n && *r == k);
+        else
+            CHECK(r == NULL);
+        CHECK(calls <= limit(n));
+    }
+}
+
 int main(void)
 {
     static const unsigned sizes[] = { 0, 1, 2, 3, BIG };
@@ -103,6 +129,13 @@ int main(void)
         search_ints(sizes[i]);
         search_recs(sizes[i]);
     }
+    search_dups(2, 2);          /* all equal */
+    search_dups(3, 3);
+    search_dups(BIG, BIG);
+    search_dups(7, 2);          /* groups, the last one short */
+    search_dups(9, 3);
+    search_dups(BIG, 7);
+    search_dups(BIG, 333);
     CHECK(!bad);
     return done();
 }

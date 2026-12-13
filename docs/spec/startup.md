@@ -1,6 +1,6 @@
 # Spec: startup, argv and exit
 
-**Members:** `cstart` (core startup), `argv` (hook), `args` (command-tail parser), `exit`, `atexit`, in each of the small, compact and large libraries (decision 11)  
+**Members:** `cstart` (core startup), `argv` (hook), `args` (command-tail parser), `exit`, `atexit` and its pointer `aerun`, in each of the small, compact and large libraries (decision 11)  
 **Minimum DOS:** 2.0  
 **Tests:** `tests/startup` (run by `tests/run-dos`, `tests/check-members`, `tests/startup/check-memory`, `tests/startup/check-null`), `tests/check-abi`, `tests/check-selective`; `atexit` in `tests/stdlib`
 
@@ -113,7 +113,9 @@ A routine may change `DS` in the compact and large models, as an init routine ma
 
 Registers `func` to be called, without arguments, when the program terminates through `exit` or by returning from `main` (C89 7.10.4.2), and returns 0. Up to 32 functions can be registered, the least C89 allows; once 32 are registered, `atexit` returns a nonzero value and registers nothing. The same function registered twice is called twice.
 
-At termination the functions are called in the reverse order of their registration, each once. `func` is a `__cdecl` function (`docs/ABI.md`, "Callbacks"), called near in the small and compact models and far in the large model, as the termination table's routines are (`SS` = `DGROUP`, the direction flag clear, and `DS` = `DGROUP` in the small model). `atexit` adds one routine to the termination table, which calls the registered functions; a program that does not call `atexit` does not link that routine or the 32 entries.
+At termination the functions are called in the reverse order of their registration, each once. `func` is a `__cdecl` function (`docs/ABI.md`, "Callbacks"), called near in the small and compact models and far in the large model, as the termination table's routines are (`SS` = `DGROUP`, the direction flag clear, and `DS` = `DGROUP` in the small model). `atexit` adds one routine to the termination table, which calls the registered functions; a program that does not call `atexit` does not link that routine or the 32 entries. `atexit` also links `aerun`, a pointer (2 bytes of BSS, 4 in the large model) that each registration points at that routine, so that another termination routine that must come after the functions can call it first: `tmpfile`'s does (`docs/spec/stdio.md`, "Temporary files"), because the table's order is the order in which the linker meets the members, which a program does not choose. The routine calls each function once, so calling it early leaves nothing for the table's own call.
+
+**Order at termination** (C89 7.10.4.3): the `atexit` functions first; then pending output is written (`docs/spec/stdio.md`, "Termination": output written by the functions is in order whichever routine runs first, because buffered output is written before the routine makes the streams unbuffered); then the temporary files are closed and removed. Other streams stay open; DOS closes their handles.
 
 - **A function is removed before it is called,** so that each is called at most once whatever the functions do: one that calls `exit` makes the walk start again (above), and the remaining functions are called then, each once, in the same order, before the program terminates with the new status.
 - **A function that registers another** while the functions are being called: the new one is the most recent, so it is called next. If 32 are registered, `atexit` fails as at any other time.
@@ -143,6 +145,7 @@ Such a program may use every member that references no symbol `cstart` defines (
 - `tests/startup/fini` and `finiex` link two entries of their own in the termination table (`tests/startup/finitab.asm`): an assembly routine that, with far data, returns with `DS` = 0, then a C routine. `fini` returns 9 from `main` and `finiex` calls `exit(6)` from a nested function. Each checks that both routines run once, in table order, after `main`'s output, and that the exit status is `main`'s value or `exit`'s argument. `status` and `exitst` still link only `cstart`, and `cstart` and `exit`.
 - `tests/stdlib/atexit` registers three functions and returns from `main`; `atexitx` registers them and calls `exit` from a nested function. Both check the reverse order and the exit status.
 - `tests/stdlib/atexit32` registers one function 32 times, checks that a 33rd registration fails, and that the function is then called exactly 32 times.
+- `tests/stdio/aetmp` runs `aetmpa` and `aetmpt`, which link `atexit`'s object and `tmpexit`'s, respectively, ahead of the library, so that each routine is first in the table; in both, an `atexit` function reads a temporary stream, which must still be open, and makes another temporary file, and both files are gone after (#83, PR #81 F5).
 - `tests/stdlib/atexitn` has a function that calls `exit(4)` and one that registers another function during termination; every function runs once, in the order above, and the status is 4.
 - `tests/stdlib/abort` registers a function, which `abort` must not call.
 - `tests/startup/ownent`, with its own entry point, registers a function and ends through `exit`.

@@ -3,3 +3,5 @@
 
 lconv: cstart lconv setlocal strcmp
 lconvj: cstart lconvs setlocal strcmp
+# lmix, one translation unit built each way, links both.
+lmix: cstart lconv lconvs

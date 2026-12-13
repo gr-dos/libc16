@@ -5,7 +5,8 @@
 ; slot in the stream table (empty for none), and a termination routine that calls
 ; __libc16_tmpdone (crt/tmpfile.c), which closes each temporary stream
 ; still open, so that fclose removes its file. Only tmpfile references the
-; table, so only a program that calls tmpfile links this member.
+; table, so only a program that calls tmpfile links this member. Its
+; routine first runs the atexit functions, if any (crt/aerun.c).
 
         .8086
         include model.inc
@@ -38,6 +39,11 @@ DGROUP  group   LIBC16_INIT_BEGIN, LIBC16_INIT, LIBC16_INIT_END, \
         extrn   __libc16_tmpdone_:CDIST
 
 _BSS    segment
+ifdef FARCODE
+        extrn   ___libc16_aerun:dword   ; crt/aerun.c, set by atexit
+else
+        extrn   ___libc16_aerun:word
+endif
         public  ___libc16_tmps
 ___libc16_tmps  db      STREAMS * PATHMAX dup (?)
 _BSS    ends
@@ -56,7 +62,26 @@ _TEXT   segment
 ; Called with SS = DGROUP, the direction flag clear and, in the small
 ; model, DS = DGROUP. C code expects DS = DGROUP in every model, and
 ; preserves SI, DI, BP and SS (and DS in the small model).
+;
+; C89 7.10.4.3 runs the atexit functions before the temporary files are
+; removed, and one may use a temporary stream or call tmpfile, but the
+; termination table's order is the link order. So if atexit is linked
+; and has a function registered, its routine is called here first (it
+; calls each function once, so the table's own call to it then does
+; nothing more), with the same contract; it returns with DS = DGROUP.
 tmpexit proc    CDIST
+ifdef FARCODE
+        mov     ax, word ptr ss:___libc16_aerun
+        or      ax, word ptr ss:___libc16_aerun + 2
+        jz      noae
+        call    dword ptr ss:___libc16_aerun
+else
+        mov     ax, ss:___libc16_aerun
+        test    ax, ax
+        jz      noae
+        call    ax
+endif
+noae:
 ifdef FARDATA
         push    ss
         pop     ds

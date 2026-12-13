@@ -1,0 +1,48 @@
+#!/bin/sh
+#
+# Fetch the pinned libkitchen16 release for the optional integration
+# target (make check-k16; docs/CONSUMERS.md, "libkitchen16"), check its
+# SHA-256 and unpack it. Prints the path of its top directory (with
+# include/ and lib/) on stdout. Reuses an unpacked copy whose zip was
+# verified. With K16_ZIP set to a local copy of the zip, nothing is
+# downloaded: the copy is checked against the same digest. Ordinary builds
+# and tests never run this.
+#
+# usage: tests/k16/fetch [DESTDIR]     (default: build/k16)
+
+set -eu
+
+version=0.04
+sha256=5b8f197516599d65d807dad4d82ebb5e852682fb0a6857d834950449c94c51af
+url=https://github.com/gr-dos/libkitchen16/releases/download/v$version/libkitchen16-$version.zip
+
+root=$(cd "$(dirname "$0")/../.." && pwd)
+dest=${1:-"$root/build/k16"}
+zip="$dest/libkitchen16-$version.zip"
+dir="$dest/libkitchen16-$version"
+
+if [ ! -f "$dir/.verified" ]; then
+  rm -rf "$dir" "$zip.tmp"
+  mkdir -p "$dest"
+  if [ -n "${K16_ZIP:-}" ]; then
+    cp "$K16_ZIP" "$zip.tmp"
+  else
+    curl -sSfL -o "$zip.tmp" "$url"
+  fi
+  got=$(sha256sum "$zip.tmp" | cut -d' ' -f1)
+  if [ "$got" != "$sha256" ]; then
+    echo "libkitchen16-$version.zip: SHA-256 $got, expected $sha256" >&2
+    rm -f "$zip.tmp"
+    exit 1
+  fi
+  mv "$zip.tmp" "$zip"
+  unzip -q -d "$dest" "$zip"
+  [ "$(cat "$dir/VERSION")" = "$version" ]
+  for f in include/kitchen16.h include/kitchen16/stdio.h include/kitchen16/stdlib.h \
+           include/kitchen16/time.h include/math.h lib/LIBK16.LIB lib/LIBK16C.LIB lib/LIBK16L.LIB; do
+    [ -f "$dir/$f" ]
+  done
+  touch "$dir/.verified"
+fi
+
+echo "$dir"

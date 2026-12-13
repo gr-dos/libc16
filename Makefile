@@ -7,6 +7,10 @@
 #   make test     build the test programs against each library and run the
 #                 checks in tests/ (ABI, link maps, 8086 instructions,
 #                 selective linking) and the programs under DOSBox-X
+#   make check-gen
+#                 check that generated test data (the tables of
+#                 tests/time/mktime.c and clkconv.c) matches its generator;
+#                 part of make test
 #   make audit    compare each library's code with Open Watcom's runtime
 #                 library for the same model and print only scores
 #                 (decision 6)
@@ -57,6 +61,16 @@ ifndef MODEL
 all: lib stage
 
 lib test audit:
+	set -e; for m in $(MODELS); do $(MAKE) --no-print-directory MODEL=$$m $@; done
+
+# The generated test data is checked once, before the models.
+test: check-gen
+
+# The optional integration with libkitchen16 (tests/k16/check): fetches
+# the pinned release, so it needs the network or K16_ZIP, and is not part
+# of test.
+check-k16: lib
+	tests/k16/fetch >/dev/null
 	set -e; for m in $(MODELS); do $(MAKE) --no-print-directory MODEL=$$m $@; done
 
 $(LIBS): FORCE
@@ -111,7 +125,7 @@ SUITE_EXES := $(patsubst tests/%.c,$(TEST)/%.EXE,$(SUITE_SRCS))
 TEST_OBJS := $(patsubst %,$(TEST)/startup/%.obj,$(STARTUP)) $(TEST)/startup/codepad.obj $(TEST)/startup/codeodd.obj \
 	$(TEST)/startup/ownstart.obj $(TEST)/startup/ownent.obj \
 	$(TEST)/startup/inittab.obj $(TEST)/startup/finitab.obj \
-	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/signal/sigasm.obj \
+	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/stdio/nmhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/sret/sretasm.obj $(TEST)/signal/sigasm.obj $(TEST)/locale/half/lmixj.obj \
 	$(TEST)/support/testio.obj \
 	$(SUITE_EXES:.EXE=.obj)
 
@@ -167,13 +181,26 @@ $(TEST)/io/doserrno.EXE: $(TEST)/stdbuf/wrhook.obj
 # stdio's seek test also links it, to make fseek's and ftell's seeks fail.
 $(TEST)/stdio/seek.EXE: $(TEST)/io/seekfail.obj
 
+# aetmpa and aetmpt link atexit's and tmpexit's objects before the
+# library, so that each is first in the termination table.
+$(TEST)/stdio/aetmpa.EXE: $(OBJ)/atexit.obj
+$(TEST)/stdio/aetmpt.EXE: $(OBJ)/tmpexit.obj
+$(TEST)/stdio/aetmpa.obj $(TEST)/stdio/aetmpt.obj: tests/stdio/aetmpkid.h
+
+# tmpfail links a hook that makes tmpnam's attribute check fail and
+# tmpfile's every open find a file.
+$(TEST)/stdio/tmpfail.EXE: $(TEST)/stdio/nmhook.obj
+
 # The buffered-output tests that count, shorten or fail DOS writes link
 # a hook on them.
-$(foreach p,setvbuf wfail wcount,$(TEST)/stdbuf/$(p).EXE) $(TEST)/bufperf/perf.EXE \
+$(foreach p,setvbuf wfail wcount putsfail perrfail frefail,$(TEST)/stdbuf/$(p).EXE) $(TEST)/bufperf/perf.EXE \
 	$(TEST)/process/buffail.EXE: $(TEST)/stdbuf/wrhook.obj
 
 # dos also links a helper that calls int86x with a chosen ES.
 $(TEST)/dos/dos.EXE: $(TEST)/dos/esafter.obj
+
+# sret also links its hand-written callees and caller.
+$(TEST)/sret/sret.EXE: $(TEST)/sret/sretasm.obj
 
 # setjmp also links its assembly checks.
 $(TEST)/setjmp/setjmp.EXE: $(TEST)/setjmp/sjasm.obj
@@ -181,6 +208,14 @@ $(TEST)/setjmp/setjmp.EXE: $(TEST)/setjmp/sjasm.obj
 # lconvj is tests/locale/lconv.c built with plain char signed.
 $(TEST)/locale/lconvj.obj: tests/locale/lconv.c
 $(TEST)/locale/lconvj.obj: TCFLAGS += -j
+
+# mbcharj is tests/stdlib/mbchar.c built with plain char signed.
+$(TEST)/stdlib/mbcharj.obj: tests/stdlib/mbchar.c
+$(TEST)/stdlib/mbcharj.obj: TCFLAGS += -j
+
+# lmix links one translation unit built without -j and one with it.
+$(TEST)/locale/lmix.EXE: $(TEST)/locale/half/lmixj.obj
+$(TEST)/locale/half/lmixj.obj: TCFLAGS += -j
 
 # signal also links its assembly helpers.
 $(TEST)/signal/signal.EXE: $(TEST)/signal/sigasm.obj
@@ -211,7 +246,7 @@ members = $(firstword $(wildcard tests/$(1)/members.$(MODEL)) tests/$(1)/members
 test: $(TEST_EXES) $(PLUS_EXES) $(SUITE_EXES) $(OWNENT)
 	@echo '=== model $(MODEL)'
 	. ./$(TOOLS) && scripts/check-8086 $(MEMBERS) $(TEST_OBJS) $(PLUS)/unused.obj
-	. ./$(TOOLS) && PATH=$$WATCOM/binl64:$$PATH && tests/check-abi $(MODEL) $(TEST)/abi $(TCFLAGS)
+	. ./$(TOOLS) && PATH=$$WATCOM/binl64:$$PATH && tests/check-abi $(MODEL) $(TEST)/abi $(LIB) $(TCFLAGS)
 	tests/check-members $(TEST)/startup $(call members,startup)
 	tests/check-selective $(TEST)/startup $(PLUS)
 	tests/run-dos $(TEST)/startup tests/startup/cases
@@ -222,6 +257,12 @@ test: $(TEST_EXES) $(PLUS_EXES) $(SUITE_EXES) $(OWNENT)
 	  if [ -n "$$m" ]; then tests/check-members $(TEST)/$$s $$m; fi; \
 	  tests/run-dos $(TEST)/$$s tests/$$s/cases; \
 	done
+
+# The optional integration with libkitchen16, for this model.
+check-k16: $(LIB) $(TEST)/support/testio.obj
+	@echo '=== libkitchen16, model $(MODEL)'
+	. ./$(TOOLS) && PATH=$$WATCOM/binl64:$$PATH && \
+	  tests/k16/check $(MODEL) $(LIB) $(TEST)/support/testio.obj $(TEST)/k16 $(TCFLAGS)
 
 # The similarity audit (decision 6) against the DOS runtime library and the
 # math library of the same model in the pinned Open Watcom snapshot, and its
@@ -290,7 +331,13 @@ src: scripts/make-src scripts/check-src
 clean:
 	rm -rf $(foreach m,$(MODELS),$(BUILD)/$(m)) $(STAGE) $(DIST)
 
+# Host-side checks that generated test data matches its generator
+# (tests/time/mkmktime, tests/time/mkclock); Perl only, no DOS tools.
+check-gen:
+	tests/check-generated tests/time/mkmktime tests/time/mktime.c
+	tests/check-generated tests/time/mkclock tests/time/clkconv.c
+
 FORCE:
 
-.PHONY: all lib test audit stage install dist src clean FORCE
+.PHONY: all lib test audit stage install dist src clean check-gen check-k16 FORCE
 .DELETE_ON_ERROR:

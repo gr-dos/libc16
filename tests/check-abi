@@ -10,13 +10,14 @@ check-abi - check the calling convention contract of docs/ABI.md
 
 =head1 SYNOPSIS
 
-  tests/check-abi MODEL OUTDIR WCC-FLAGS...
+  tests/check-abi MODEL OUTDIR LIBRARY WCC-FLAGS...
 
 =head1 DESCRIPTION
 
 Compiles the call-site fixtures in tests/abi with C<wcc> and WCC-FLAGS, the
 flags a consumer uses for memory model MODEL (C<s>, C<c> or C<l>), into
-OUTDIR, disassembles them with C<wdis>, and checks what docs/ABI.md states:
+OUTDIR, disassembles them with C<wdis>, links some with C<wlink> and
+LIBRARY (that model's libc16), and checks what docs/ABI.md states:
 
 =over
 
@@ -42,13 +43,33 @@ compiler's types, both with plain C<char> unsigned (the default) and with
 C<-j> (signed): F<tests/abi/limits.c> compiles only if they do;
 
 =item * C<< <stdio.h> >> does not declare C<gets>: F<tests/abi/gets.c> does not
-compile;
+compile, and the compiler's reason is that C<gets> has no prototype, while
+F<fgets.c>, the same with C<fgets>, compiles; and no member defines it:
+F<getsext.c>, which declares C<gets> itself, compiles but does not link,
+the linker naming C<_gets> as undefined, while with C<-DCONTROL> (C<fgets>)
+it links;
+
+=item * C<wchar_t> is exactly C<unsigned short>, not merely the same size,
+from C<< <stddef.h> >> then C<< <stdlib.h> >>, the reverse, each alone, and
+each included twice (F<tests/abi/wchar.c> with C<-DORDER=1> to 5), and the
+check fails for C<unsigned int> (C<-DWRONG>);
 
 =item * the C<LIBC16_KITCHEN16> opt-in, with the stub parts in F<tests/abi/k16>:
 C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
 (F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
 (F<k16lib.c>), in either order (F<k16first.c>); none without the macro
-(F<k16off.c>); and without the parts on the path F<k16opt.c> does not compile.
+(F<k16off.c>); and without the parts on the path F<k16opt.c> does not compile;
+each header alone includes only its part and none of the other two
+headers, also when included twice (F<k16iso.c>, C<-DONLY=1> to 3), and the
+headers and parts in three mixed orders, some twice, declare each
+function with its exact type (F<k16mix.c>, C<-DORDER=1> to 3), both with
+and without C<-j>;
+without the macro, with the parts on the path, C<printf>, C<atof> and
+C<difftime> are each undeclared, every compiler message naming the
+function, and compile with it (F<k16neg.c>, C<-DCALL=1> to 3);
+a program that includes the three headers and calls no part (F<k16none.c>),
+built with and without the macro and linked with LIBRARY alone, is the
+same program byte for byte.
 
 =back
 
@@ -56,8 +77,8 @@ Prints one line per check and exits 1 if any fails.
 
 =cut
 
-my ($model, $out, @flags) = @ARGV;
-die "usage: $0 MODEL OUTDIR WCC-FLAGS...\n" unless @flags && $model =~ /^[scl]$/;
+my ($model, $out, $lib, @flags) = @ARGV;
+die "usage: $0 MODEL OUTDIR LIBRARY WCC-FLAGS...\n" unless @flags && $model =~ /^[scl]$/ && -f $lib;
 my $call = $model eq 'l' ? 'far' : 'near';
 my $dir = 'tests/abi';
 mkdir $out unless -d $out;
@@ -83,25 +104,89 @@ my @helper_calls = $dis{arith} =~ /^\t(?:call|jmp)\t+(\w+) ptr __[IU][48]/mg;
 check("arithmetic helpers are $call calls", @helper_calls == 14 && !grep { $_ ne $call } @helper_calls);
 check('<limits.h> and <stddef.h> values, plain char unsigned', compile('limits'));
 check('<limits.h> and <stddef.h> values, plain char signed (-j)', compile('limits', '-j'));
-check('gets is not declared', !compile('gets'));
+check('gets is not declared', !compile('gets') && slurp("$out/gets.err") =~ /W131: No prototype found for function 'gets'/);
+check('fgets, the control for gets, compiles', compile('fgets'));
+check('getsext compiles', compile('getsext'));
+check('no member defines gets', !link_lib('getsext') && slurp("$out/getsext.lnk") =~ /\b_gets is an undefined reference/);
+check('getsext with fgets links', compile('getsext', '-DCONTROL') && link_lib('getsext'));
+my @orders = ('<stddef.h> then <stdlib.h>', '<stdlib.h> then <stddef.h>', '<stddef.h> alone',
+  '<stdlib.h> alone', 'both twice');
+check("wchar_t is unsigned short: $orders[$_ - 1]", compile('wchar', "-DORDER=$_")) for 1 .. 5;
+check('wchar_t is not unsigned int', !compile('wchar', '-DORDER=1', '-DWRONG')
+  && slurp("$out/wchar.err") =~ /W113: Pointer type mismatch/);
 my @k16 = ('-DLIBC16_KITCHEN16', '-Itests/abi/k16');
 check('LIBC16_KITCHEN16: the headers include the parts', compile('k16opt', @k16));
 check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k16lib', @k16));
 check('LIBC16_KITCHEN16: a part before its header', compile('k16first', @k16));
 check('without LIBC16_KITCHEN16 no part is included', compile('k16off', '-Itests/abi/k16'));
 check('LIBC16_KITCHEN16 without the parts does not compile', !compile('k16opt', '-DLIBC16_KITCHEN16'));
+# Each header alone includes its part only, twice is harmless, and mixed
+# orders agree; with and without -j.
+for my $j ([], ['-j']) {
+  my $how = @$j ? ', -j' : '';
+  my @hdr = ('<stdio.h>', '<stdlib.h>', '<time.h>');
+  check("LIBC16_KITCHEN16: $hdr[$_ - 1] includes its part only, twice$how",
+    compile_as("k16iso$_", 'k16iso', @k16, @$j, "-DONLY=$_")) for 1 .. 3;
+  check("LIBC16_KITCHEN16: headers and parts in order $_$how",
+    compile_as("k16mix$_", 'k16mix', @k16, @$j, "-DORDER=$_")) for 1 .. 3;
+}
+
+# Each function undeclared without the macro, for that reason alone: every
+# message of the compiler names it, one is "no prototype"; with the macro
+# the same source compiles.
+for my $call ([1, 'printf'], [2, 'atof'], [3, 'difftime']) {
+  my ($n, $fn) = @$call;
+  my $name = "k16neg$n";
+  my $failed = !compile_as($name, 'k16neg', '-Itests/abi/k16', "-DCALL=$n");
+  my @msgs = grep { /\S/ } split /\n/, slurp("$out/$name.err");
+  check("without LIBC16_KITCHEN16 $fn is not declared", $failed
+    && (grep { /W131: No prototype found for function '$fn'/ } @msgs)
+    && !(grep { !/'$fn'/ } @msgs));
+  check("with LIBC16_KITCHEN16 $fn is declared (control)",
+    compile_as($name, 'k16neg', @k16, "-DCALL=$n"));
+}
+check('LIBC16_KITCHEN16 adds nothing to a program that calls no part',
+  compile_as('k16none0', 'k16none', '-Itests/abi/k16') && link_lib('k16none0')
+  && compile_as('k16none1', 'k16none', @k16) && link_lib('k16none1')
+  && slurp("$out/k16none0.exe") eq slurp("$out/k16none1.exe"));
 
 exit $failed;
 
 sub compile ($name, @extra) {
+  return compile_as($name, $name, @extra);
+}
+
+# Compiles tests/abi/SOURCE.c into OUTDIR/NAME.obj, its messages in
+# OUTDIR/NAME.err; true if it compiled.
+sub compile_as ($name, $source, @extra) {
   my $pid = fork // die;
   if (!$pid) {
     open STDOUT, '>', '/dev/null';
     open STDERR, '>', '/dev/null';
-    exec 'wcc', @flags, @extra, "-fo=$out/$name.obj", "-fr=$out/$name.err", "$dir/$name.c";
+    exec 'wcc', @flags, @extra, "-fo=$out/$name.obj", "-fr=$out/$name.err", "$dir/$source.c";
   }
   waitpid $pid, 0;
   return $? == 0;
+}
+
+# Links OUTDIR/NAME.obj with the library into a DOS program, the
+# linker's messages in OUTDIR/NAME.lnk; true if it linked.
+sub link_lib ($name) {
+  my $pid = fork // die;
+  if (!$pid) {
+    open STDOUT, '>', "$out/$name.lnk";
+    open STDERR, '>&', \*STDOUT;
+    exec 'wlink', 'option', 'quiet,', 'nodefaultlibs', 'format', 'dos', 'name', "$out/$name.exe",
+      'file', "$out/$name.obj", 'library', $lib;
+  }
+  waitpid $pid, 0;
+  return $? == 0;
+}
+
+sub slurp ($file) {
+  open my $fh, '<', $file;
+  local $/;
+  return scalar <$fh>;
 }
 
 sub disassemble ($name) {

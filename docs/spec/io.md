@@ -54,7 +54,7 @@ A handle (file descriptor) is a DOS handle. libc16 keeps a mode for handles 0 to
 
 - **`int open(const char *path, int oflag, ...)`:** opens `path` and returns its handle, or -1. `oflag` is one of `O_RDONLY`, `O_WRONLY`, `O_RDWR`, combined with any of:
   - `O_CREAT`: if the file does not exist, create it, with the read-only attribute unless the third argument (`int pmode`, read only with `O_CREAT`) includes `S_IWRITE`;
-  - `O_EXCL` with `O_CREAT`: fail with `EEXIST` if the file exists;
+  - `O_EXCL` with `O_CREAT`: fail with `EEXIST` if the file exists. This is a check (INT 21h 3Dh) followed by a creation (3Ch, which truncates a file that exists), two DOS calls, on every DOS version; it is **not atomic**. Under single-tasking DOS only an interrupt handler or a TSR could create the file in between; under a multitasker or on a shared network drive another program can, and then `open` truncates and opens that file instead of failing. DOS 3.0's INT 21h 5Bh would make it atomic but is not used: it would add 43 to 49 bytes to `open` for every program, and DOS 2.x has no such call (gr-dos/libc16#86);
   - `O_TRUNC`: truncate an existing file opened for writing to 0 bytes;
   - `O_APPEND`: move to the end of the file before every `write`;
   - `O_TEXT` or `O_BINARY` (both: `EINVAL`).

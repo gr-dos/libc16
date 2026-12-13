@@ -12,9 +12,21 @@ putsget: bufexit bufhook bufio cstart doserr errno fdtab fflush fgetc fputc fput
 rewind: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgets fmode fopen fputc fputs free fseek ftell malloc memcpy open read rewind setvbuf strcmp streams strlen ungetc unlink write tmphook
 perror: bufexit bufhook bufio close cstart doserr dup2 errno fdtab fflush fputs free malloc memcpy open perror setvbuf stderr strerror strlen write
 perrchk: close cstart doserr errno fdtab memcmp open read strlen
-fpos: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgetpos fgets fmode fopen fputs free fseek fsetpos ftell malloc memcpy open read remove setvbuf strcmp streams strlen ungetc write tmphook
-freopen: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab fflush fgetc fgets fmode fopen fputc fputs fread free freopen fseek ftell malloc memcpy open puts read setvbuf stderr stdin stdout strcmp streams strlen ungetc unlink write tmphook
+perrfre: bufhook close cstart doserr dup2 errno fclose fdtab fmode fputs freopen memcmp open perror read stderr stdhome strerror strlen tmphook unlink write
+fpos: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgetpos fgets fmode fopen fputc fputs free fseek fsetpos ftell malloc memcpy open read remove setvbuf strcmp streams strlen ungetc write tmphook
+freopen: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab fflush fgetc fgets fmode fopen fputc fputs fread free freopen fseek ftell malloc memcpy open puts read setvbuf stderr stdhome stdin stdout strcmp streams strlen tmphook ungetc unlink write
 tmpnam: access bufhook close cstart doserr errno fclose fdtab fmode fopen memcmp mkdir open rmdir strcmp streams strlen tmphook tmpnam unlink
-tmpfile: access bufhook chdir close cstart doserr errno fclose fdtab fgetc fgets fmode fopen fputs fread freopen fseek ftell fwrite getcwd memcmp memcpy mkdir open read rmdir strcmp streams strlen tmpexit tmpfile tmphook tmpnam unlink write
+tmpfile: access aerun bufhook chdir close cstart doserr dup dup2 errno fclose fdtab fgetc fgets fmode fopen fputs fread freopen fseek ftell fwrite getcwd memcmp memcpy mkdir open read rmdir stderr stdhome stdin strcmp streams strlen tmpexit tmpfile tmphook tmpnam unlink write
 tmpexit: access bufhook chdir close cstart doserr dosexec envblock errno fclose fdtab fgetc fgets fmode fopen fputs mkdir open read rmdir spawnl spawnx strcmp streams strlen tmphook unlink write
-tmpexkid: bufexit bufhook bufio chdir close cstart doserr errno exit fclose fdtab fmode fopen fputs free getcwd malloc memcpy open setvbuf streams strlen tmpexit tmpfile tmphook tmpnam unlink write
+tmpexkid: aerun bufexit bufhook bufio chdir close cstart doserr dup2 errno exit fclose fdtab fmode fopen fputs free freopen getcwd malloc memcpy open setvbuf stdhome streams strlen tmpexit tmpfile tmphook tmpnam unlink write
+frestd: bufhook close cstart doserr dosexec dup dup2 envblock errno fclose fdtab fflush fmode fputc fputs freopen memcmp open puts read spawnl spawnx stderr stdhome stdout strlen tmphook unlink write
+frekid: cstart
+# freopen alone: no streams, fopen, bufio, malloc, free or setvbuf.
+freonly: bufhook close cstart doserr dup dup2 errno fdtab fmode fputs freopen memcmp open read stdhome stdout strlen tmphook unlink write
+tmpfail: access aerun bufhook close cstart doserr errno fclose fdtab fmode fopen fread getcwd memcmp memcpy open read strcmp streams tmpexit tmpfile tmphook tmpnam unlink write
+aetmp: access bufhook close cstart doserr dosexec envblock errno fclose fdtab fgetc fgets fmode fopen open read spawnl spawnx strcmp streams tmphook unlink
+# aetmpa links atexit's object and aetmpt tmpexit's, before the library.
+aetmpa: access aerun bufhook close cstart doserr errno exit fclose fdtab fmode fopen fputs fread fseek ftell getcwd memcmp memcpy open read streams strlen tmpexit tmpfile tmphook tmpnam unlink write
+aetmpt: access aerun atexit bufhook close cstart doserr errno exit fclose fdtab fmode fopen fputs fread fseek ftell getcwd memcmp memcpy open read streams strlen tmpfile tmphook tmpnam unlink write
+# tmpnam alone: no tmpfile, tmpexit, aerun, streams, open or fclose.
+tnonly: cstart doserr errno tmpnam

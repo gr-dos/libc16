@@ -15,15 +15,22 @@
 #include <sys/stat.h>
 #include "stdio16.h"
 
-/* After fp has been closed: removes its file if it is temporary. */
+/* After fp has been closed: removes its file if it is temporary. fp may
+ * be stdin, stdout or stderr, outside the table, so it is compared with
+ * each slot rather than subtracted from the table's address, and each
+ * path is indexed in its own row of __libc16_tmps. */
 static void tmpdel(FILE *fp)
 {
-    unsigned i = (unsigned)(fp - __libc16_streams);
+    unsigned i;
 
-    if (i < STREAMS && __libc16_tmps[i][0] != '\0') {
-        (void)unlink(__libc16_tmps[i]);
-        __libc16_tmps[i][0] = '\0';
-    }
+    for (i = 0; i < STREAMS; i++)
+        if (fp == &__libc16_streams[i]) {
+            if (__libc16_tmps[i][0] != '\0') {
+                (void)unlink(__libc16_tmps[i]);
+                __libc16_tmps[i][0] = '\0';
+            }
+            break;
+        }
 }
 
 void __libc16_tmpdone(void)
@@ -39,7 +46,7 @@ FILE * __cdecl tmpfile(void)
 {
     FILE *fp;
     char *path;
-    unsigned len;
+    unsigned len, tries;
     int fd;
 
     if ((fp = __libc16_stream()) == NULL)
@@ -53,7 +60,14 @@ FILE * __cdecl tmpfile(void)
         ;
     if (path[len - 1] != '\\')
         path[len++] = '\\';
+    /* A name free when tmpnext looked may exist by the open; at most
+     * TMP_MAX opens are tried, so that this cannot go on for ever. */
+    tries = TMP_MAX;
     do {
+        if (tries-- == 0) {
+            errno = EEXIST;
+            goto fail;
+        }
         if (__libc16_tmpnext(path + len) == 0)
             goto fail;
         fd = open(path, O_RDWR | O_CREAT | O_EXCL | O_BINARY, S_IREAD | S_IWRITE);

@@ -1,9 +1,76 @@
 /* fgetpos and fsetpos (docs/spec/stdio.md) */
 
 #include <errno.h>
+#include <io.h>
 #include <stdio.h>
 #include <string.h>
 #include "check.h"
+
+/* Positions past 16 bits (#77 F1): a byte is written at each by seeking
+ * past the end first, which DOS extends the file for, so that the file is
+ * not written byte by byte. */
+static void far_positions(void)
+{
+    static const long at[] = { 32767L, 32768L, 65535L, 65536L, 100000L };
+    fpos_t p[sizeof at / sizeof at[0]], q;
+    unsigned i;
+    FILE *fp = fopen("FPOSBIG.DAT", "w+b");
+
+    CHECK(fp != NULL);
+    for (i = 0; i < sizeof at / sizeof at[0]; i++) {
+        CHECK(fseek(fp, at[i], SEEK_SET) == 0);
+        CHECK(fgetpos(fp, &p[i]) == 0 && p[i] == at[i]);
+        CHECK(fputc('A' + i, fp) == 'A' + i);
+    }
+    /* each saved position, restored from elsewhere, reads its byte */
+    for (i = 0; i < sizeof at / sizeof at[0]; i++) {
+        CHECK(fseek(fp, 0L, SEEK_SET) == 0 && fgetc(fp) != EOF);
+        CHECK(fsetpos(fp, &p[i]) == 0);
+        CHECK(fgetc(fp) == 'A' + (int)i);
+        CHECK(fgetpos(fp, &q) == 0 && q == at[i] + 1);
+    }
+    /* backwards too, and the high word survives in fpos_t */
+    for (i = sizeof at / sizeof at[0]; i-- > 0;) {
+        CHECK(fsetpos(fp, &p[i]) == 0 && fgetc(fp) == 'A' + (int)i);
+    }
+    CHECK((unsigned)(p[3] >> 16) == 1 && (unsigned)p[3] == 0);
+    CHECK((unsigned)(p[4] >> 16) == 1 && (unsigned)p[4] == 34464u);
+    CHECK(fclose(fp) == 0 && remove("FPOSBIG.DAT") == 0);
+}
+
+/* fsetpos keeps the error indicator, as fseek does and rewind does not
+ * (#77 F2): a write to a read-only stream sets it */
+static void keeps_error(void)
+{
+    fpos_t p;
+    FILE *fp = fopen("FPOS.TXT", "rb");
+
+    CHECK(fp != NULL && fgetc(fp) == 'J');
+    CHECK(fgetpos(fp, &p) == 0 && p == 1L);
+    CHECK(fputc('x', fp) == EOF && ferror(fp));
+    CHECK(fgetc(fp) == 'e' && fsetpos(fp, &p) == 0);
+    CHECK(ferror(fp));
+    CHECK(fgetc(fp) == 'e');
+    CHECK(fclose(fp) == 0);
+}
+
+/* DOS's seek fails (#77 F3): the stream's handle is closed under it, so
+ * INT 21h function 42h returns error 6, invalid handle. fgetpos fails
+ * with *pos unchanged and fsetpos fails, both with EBADF. */
+static void seek_fails(void)
+{
+    fpos_t p = 1234L, q = 0L;
+    FILE *fp = fopen("FPOS.TXT", "rb");
+
+    CHECK(fp != NULL && close(fileno(fp)) == 0);
+    errno = 0;
+    CHECK(fgetpos(fp, &p) != 0 && p == 1234L && errno == EBADF);
+    errno = 0;
+    CHECK(fsetpos(fp, &q) != 0 && errno == EBADF);
+    /* fclose still releases the stream, failing on the handle */
+    errno = 0;
+    CHECK(fclose(fp) == EOF && errno == EBADF);
+}
 
 int main(void)
 {
@@ -66,6 +133,10 @@ int main(void)
     fp = fopen("FPOS.TXT", "rb");
     CHECK(fp != NULL && fgets(line, sizeof line, fp) != NULL && strcmp(line, "Jello") == 0);
     CHECK(fclose(fp) == 0);
+    keeps_error();
+    seek_fails();
     CHECK(remove("FPOS.TXT") == 0);
+
+    far_positions();
     return done();
 }

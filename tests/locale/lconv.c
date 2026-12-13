@@ -1,6 +1,6 @@
 /* localeconv and setlocale (docs/spec/locale.md). Built without -j (lconv)
  * and with it (lconvj, which includes this file): every char member must
- * be this program's own CHAR_MAX. */
+ * be this program's own CHAR_MAX, however localeconv is called. */
 
 #include <limits.h>
 #include <locale.h>
@@ -16,9 +16,14 @@ int main(void)
 {
     static const int cats[] = { LC_ALL, LC_COLLATE, LC_CTYPE, LC_MONETARY, LC_NUMERIC, LC_TIME };
     struct lconv *lc = localeconv();
+    struct lconv *(__cdecl *f)(void) = localeconv;
+    struct lconv *(__cdecl *g)(void) = &localeconv;
     unsigned i;
 
+    /* a call, a parenthesised call and the function's address all give
+     * the structure for this program's CHAR_MAX */
     CHECK(lc != NULL && localeconv() == lc);
+    CHECK((localeconv)() == lc && f() == lc && g() == lc && (*f)() == lc);
     CHECK(is(lc->decimal_point, "."));
     CHECK(is(lc->thousands_sep, "") && is(lc->grouping, "") && is(lc->int_curr_symbol, "")
           && is(lc->currency_symbol, "") && is(lc->mon_decimal_point, "")

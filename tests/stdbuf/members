@@ -4,8 +4,11 @@ bufabrt: abort bufexit bufhook bufio cstart doserr errno fdtab fflush fmode fope
 bufchk: close cstart doserr errno fdtab memcmp open read strlen
 bufexit: bufexit bufhook bufio cstart doserr errno exit fdtab fmode fopen fputs free malloc memcpy open setvbuf stdout streams strlen write
 bufline: bufexit bufhook bufio cstart doserr errno fdtab fflush fputs free malloc memcpy setvbuf stdout strlen write
-bufout: atexit bufexit bufhook bufio cstart doserr errno fdtab fputs free malloc memcpy setvbuf stdout strlen write
+bufout: aerun atexit bufexit bufhook bufio cstart doserr errno fdtab fputs free malloc memcpy setvbuf stdout strlen write
 setvbuf: bufexit bufhook bufio close cstart doserr errno fclose fdopen fdtab fflush fgetc filelen fmode fopen fputc fputs fread free fseek ftell fwrite malloc memcmp memcpy open read setbuf setvbuf streams strlen write tmphook
 wcount: bufexit bufhook bufio close cstart doserr errno fclose fdtab filelen fmode fopen fputc fputs free fwrite i4d i4m malloc memcmp memcpy open read setbuf setvbuf streams strlen u4d write tmphook
 wfail: bufexit bufhook bufio close cstart doserr errno fclose fdtab fflush filelen fmode fopen fputc fputs free fseek ftell fwrite malloc memcmp memcpy open read setvbuf streams strlen write tmphook
 setbuf: bufexit bufhook bufio cstart doserr errno fdtab fputs memcpy setbuf stdout strlen write
+putsfail: bufhook close cstart doserr dup dup2 errno fdtab fputc fputs memcmp open puts read stdout strlen unlink write
+perrfail: bufhook cstart doserr errno fdtab fputs perror stderr strerror strlen write
+frefail: bufexit bufhook bufio close cstart doserr dup dup2 errno fclose fdtab fflush fgetc fmode fopen fputs free freopen malloc memcpy open read setvbuf stdhome streams strlen tmphook unlink write

@@ -1,0 +1,4 @@
+# Structure returns link nothing of the library but the startup, and
+# the multiplication of c_mkl.
+
+sret: cstart i4m
