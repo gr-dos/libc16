@@ -2,3 +2,4 @@
 
 goopts 0 goopts
 goargs 0 goargs -v -o OUT.TXT -qn5 -- -x FILE
+gojay  0 gojay

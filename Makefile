@@ -126,7 +126,7 @@ TEST_OBJS := $(patsubst %,$(TEST)/startup/%.obj,$(STARTUP)) $(TEST)/startup/code
 	$(TEST)/startup/ownstart.obj $(TEST)/startup/ownent.obj \
 	$(TEST)/startup/inittab.obj $(TEST)/startup/finitab.obj \
 	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/stdio/nmhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/sret/sretasm.obj $(TEST)/signal/sigasm.obj $(TEST)/locale/half/lmixj.obj \
-	$(TEST)/support/testio.obj \
+	$(TEST)/getopt/half/getoptj.obj $(TEST)/support/testio.obj \
 	$(SUITE_EXES:.EXE=.obj)
 
 $(TEST)/%.obj: tests/%.c $(HEADERS) $(TOOLS)
@@ -216,6 +216,12 @@ $(TEST)/stdlib/mbcharj.obj: TCFLAGS += -j
 # lmix links one translation unit built without -j and one with it.
 $(TEST)/locale/lmix.EXE: $(TEST)/locale/half/lmixj.obj
 $(TEST)/locale/half/lmixj.obj: TCFLAGS += -j
+
+# gojay links crt/getopt.c built with plain char signed, before the
+# library, so that it runs instead of the library's getopt.
+$(TEST)/getopt/gojay.EXE: $(TEST)/getopt/half/getoptj.obj
+$(TEST)/getopt/half/getoptj.obj: crt/getopt.c
+$(TEST)/getopt/half/getoptj.obj: TCFLAGS += -j
 
 # signal also links its assembly helpers.
 $(TEST)/signal/signal.EXE: $(TEST)/signal/sigasm.obj

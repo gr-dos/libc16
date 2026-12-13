@@ -44,7 +44,9 @@ int __cdecl getopt(int argc, char *const argv[], const char *optstring)
     }
     c = (unsigned char)*next++;
     optopt = c;
-    for (o = optstring; *o != '\0' && *o != c; o++)
+    /* compared as unsigned bytes, as c was read, whatever plain char's
+     * signedness (#88 F2) */
+    for (o = optstring; *o != '\0' && (unsigned char)*o != c; o++)
         ;
     if (c == ':' || *o == '\0') {
         bad[sizeof bad - 3] = (char)c;

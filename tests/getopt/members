@@ -3,3 +3,6 @@
 
 goopts: bufhook close cstart doserr dup dup2 errno fdtab fflush fputs getopt memcmp open read stderr strcmp strlen unlink write
 goargs: args argv bufhook cstart doserr errno fdtab fputs getopt stderr strcmp strlen write
+# gojay links crt/getopt.c built with -j before the library, so the
+# library's getopt member is not linked; the -j object needs the same.
+gojay: bufhook cstart doserr errno fdtab fputs stderr strlen write
