@@ -307,7 +307,7 @@ These are kept separate from the C90 inventory. They are already in the headers,
 
 | Candidate | Today | Note |
 |---|---|---|
-| `<stdint.h>` | missing | Header only. `int64_t` needs `long long`, which wcc has. `intptr_t` depends on the model. |
+| `<stdint.h>` | **Done** (#63) | Header only, no member (`docs/spec/stdint.md`). Exact, least and fast types to 64 bits (`long long`, accepted even with `-za`), the fast 8-bit types `int`; `intptr_t` `int` in the small model and `long` in the compact and large; limits with their promoted types and the constant macros; `WINT_MIN`/`WINT_MAX` left out with `wint_t`. Tested by `tests/check-abi` (with and without `-j`, with `-za`, and failing controls) and `tests/stdint`. |
 | `<stdbool.h>` | missing | Header only. wcc has `_Bool` unless `-za` (X). |
 | `<inttypes.h>` | missing | The `PRI*`/`SCN*` macros matter only with libkitchen16's `printf` (which lacks C99 length modifiers: `hh`, `ll`, `j`, `z`, `t`). `strtoimax` and `imaxabs` are cheap. Defer until the formatting side supports them. |
 | `strnlen` | missing | **Estimate:** about 30 bytes |

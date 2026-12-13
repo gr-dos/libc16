@@ -54,6 +54,13 @@ from C<< <stddef.h> >> then C<< <stdlib.h> >>, the reverse, each alone, and
 each included twice (F<tests/abi/wchar.c> with C<-DORDER=1> to 5), and the
 check fails for C<unsigned int> (C<-DWRONG>);
 
+=item * every type in C<< <stdint.h> >> is exactly the one docs/spec/stdint.md
+names, and every limit and constant macro has the value and the promoted
+type C99 7.18 requires, usable in C<#if> (F<tests/abi/stdint.c>), with and
+without C<-j> and with C<-za>; and the check fails for C<int16_t> as
+C<short>, for 65535 as C<unsigned> and for -32768 as C<int>
+(C<-DWRONG=1> to 3);
+
 =item * the C<LIBC16_KITCHEN16> opt-in, with the stub parts in F<tests/abi/k16>:
 C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
 (F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
@@ -114,6 +121,13 @@ my @orders = ('<stddef.h> then <stdlib.h>', '<stdlib.h> then <stddef.h>', '<stdd
 check("wchar_t is unsigned short: $orders[$_ - 1]", compile('wchar', "-DORDER=$_")) for 1 .. 5;
 check('wchar_t is not unsigned int', !compile('wchar', '-DORDER=1', '-DWRONG')
   && slurp("$out/wchar.err") =~ /W113: Pointer type mismatch/);
+check("<stdint.h> types and limits$_->[0]", compile('stdint', @{$_->[1]}))
+  for ['', []], [', plain char signed (-j)', ['-j']], [', strict C89 (-za)', ['-za']];
+check('<stdint.h> check fails: int16_t is not short', !compile('stdint', '-DWRONG=1')
+  && slurp("$out/stdint.err") =~ /W113: Pointer type mismatch/);
+check("<stdint.h> check fails: $_->[0]", !compile('stdint', "-DWRONG=$_->[1]")
+  && slurp("$out/stdint.err") =~ /E1020: Dimension cannot be 0 or negative/)
+  for ['65535 is not unsigned', 2], ['-32768 is not int', 3];
 my @k16 = ('-DLIBC16_KITCHEN16', '-Itests/abi/k16');
 check('LIBC16_KITCHEN16: the headers include the parts', compile('k16opt', @k16));
 check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k16lib', @k16));
