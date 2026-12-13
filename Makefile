@@ -185,6 +185,7 @@ $(TEST)/stdio/seek.EXE: $(TEST)/io/seekfail.obj
 # library, so that each is first in the termination table.
 $(TEST)/stdio/aetmpa.EXE: $(OBJ)/atexit.obj
 $(TEST)/stdio/aetmpt.EXE: $(OBJ)/tmpexit.obj
+$(TEST)/stdio/aetmpa.obj $(TEST)/stdio/aetmpt.obj: tests/stdio/aetmpkid.h
 
 # tmpfail links a hook that makes tmpnam's attribute check fail and
 # tmpfile's every open find a file.

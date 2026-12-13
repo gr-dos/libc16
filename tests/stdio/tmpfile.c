@@ -131,6 +131,20 @@ int main(void)
     for (i = 0; i < 5; i++)
         CHECK(fclose(fps[i]) == 0);
 
+    /* freopen that fails before closing (a bad mode, a null path): the
+     * temporary stream stays open, usable and tracked, and fclose still
+     * removes its file (#87 F5) */
+    CHECK((fp = tmpfile()) != NULL && exists("TMP00014.$$$"));
+    CHECK(fputs("tmp", fp) == 0);
+    errno = 0;
+    CHECK(freopen("X.TXT", "q", fp) == NULL && errno == EINVAL);
+    errno = 0;
+    CHECK(freopen(NULL, "w", fp) == NULL && errno == EINVAL);
+    CHECK(exists("TMP00014.$$$") && !exists("X.TXT"));
+    CHECK(fputs("more", fp) == 0 && fseek(fp, 0L, SEEK_SET) == 0);
+    CHECK(fread(got, 1, 7, fp) == 7 && memcmp(got, "tmpmore", 7) == 0);
+    CHECK(fclose(fp) == 0 && !exists("TMP00014.$$$"));
+
     CHECK((plain = fopen("TMP00002.$$$", "r")) != NULL);
     CHECK(fgets(got, sizeof got, plain) != NULL && strcmp(got, "keep") == 0);
     CHECK(fclose(plain) == 0);
