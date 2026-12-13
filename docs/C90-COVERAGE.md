@@ -42,18 +42,18 @@ All sizes are bytes of code, plus static data where it is shown, for one member.
 | `<errno.h>` | 7.1.4 | **Done** | none |
 | `<float.h>` | 5.2.4.2.2 | **Done** | none (since #51; macros only, decision Q2) |
 | `<limits.h>` | 5.2.4.2.1 | **Done** | `CHAR_MIN` and `CHAR_MAX` follow `-j` since #50 (§3.5, §5.1) |
-| `<locale.h>` | 7.4 | **Missing** | the whole header; a C-locale-only version is cheap |
+| `<locale.h>` | 7.4 | **Done** | none: the C locale only (#58) |
 | `<math.h>` | 7.5 | **K** | all of 7.5 is in libkitchen16 0.02; none in libc16 |
 | `<setjmp.h>` | 7.6 | **Done** | none |
 | `<signal.h>` | 7.7 | **Done** | only `SIGINT` (Ctrl-C) and `SIGABRT` (`abort`) arrive other than through `raise`, which C90 allows |
 | `<stdarg.h>` | 7.8 | **Done** | none (consumer-convention test since #52) |
 | `<stddef.h>` | 7.1.6 | **Done** | none (type sizes checked since #50) |
 | `<stdio.h>` | 7.9 | **Partial** | of 41 functions, 28 in libc16 (`puts`, `getchar`, `rewind` and `perror` since #53, `fgetpos` and `fsetpos` since #57), 6 (formatted output) in libkitchen16, 3 (`scanf` family) planned there, 3 missing (`freopen`, `tmpfile`, `tmpnam`), and `gets` unsupported (Q5); `L_tmpnam` and `TMP_MAX` missing |
-| `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 22 in libc16 (`abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` since #54), 2 (`atof`, `strtod`) in libkitchen16, 5 missing; `MB_CUR_MAX` and `wchar_t` missing |
+| `<stdlib.h>` | 7.10 | **Partial** | of 28 functions, 27 in libc16 (`abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` since #54, the five multibyte functions since #58), and 2 (`atof`, `strtod`) in libkitchen16: none missing |
 | `<string.h>` | 7.11 | **Done** | none (`strspn`, `strtok`, `strcoll` and `strxfrm` since #55) |
 | `<time.h>` | 7.12 | **Partial** | `clock`, `difftime`, `clock_t` and `CLOCKS_PER_SEC` missing |
 
-C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left); #55 `strspn`, `strtok`, `strcoll` and `strxfrm` (95, 16 left); #56 `mktime`, `asctime` and `ctime` (98, 13 left); #57 `fgetpos` and `fsetpos` (100, 11 left). `<math.h>` is provided only by libkitchen16.
+C90 has 146 library functions and function-like macros (counting `assert`, the three `va_` macros and `offsetof`, but not `errno` or the macro forms of `getc`, `putc` and so on). libc16 0.21 provides 80. libkitchen16 provides 30 more: the 22 in `<math.h>`, 6 in `<stdio.h>` (`printf`, `fprintf`, `sprintf` and their `v` forms; it also has C99's `snprintf` and `vsnprintf`), and `atof` and `strtod`. 36 are in neither library: 31 core candidates; `gets`, deliberately unsupported (Q5); and `difftime` and the three `scanf` functions, which belong in libkitchen16. Three whole headers were missing from libc16 0.21: `<assert.h>`, `<float.h>` and `<locale.h>`. #51 added `<assert.h>` (`assert` makes 81 provided, 30 core candidates left) and `<float.h>`; #53 added `puts`, `getchar`, `rewind` and `perror` (85 provided, 26 left); #54 `abs`, `labs`, `div`, `ldiv`, `atol` and `bsearch` (91, 20 left); #55 `strspn`, `strtok`, `strcoll` and `strxfrm` (95, 16 left); #56 `mktime`, `asctime` and `ctime` (98, 13 left); #57 `fgetpos` and `fsetpos` (100, 11 left); #58 `setlocale`, `localeconv` and the five multibyte functions (107, 4 left). `<math.h>` is provided only by libkitchen16.
 
 ## 3. Inventory by header
 
@@ -98,13 +98,13 @@ This header is pure macros, with no code, no data and no link cost. It is one of
 | `CHAR_MIN` `CHAR_MAX` | Done | H T X (`tests/abi/limits.c`, with and without `-j`) | Until #50 the header hard-coded `SCHAR_MIN` and `SCHAR_MAX` ("plain char is signed"). wcc's plain `char` is **unsigned** unless the program compiles with `-j` (X: `(char)-1 < 0` is a constant 0 without `-j`; with `-j`, wcc defines `__CHAR_SIGNED__`), so with the documented consumer flags the values were wrong. The header now selects them with `#ifdef __CHAR_SIGNED__`: 0 and 255 by default, -128 and 127 with `-j` (GR-DOS). `tests/check-abi` compiles the check with and without `-j` in every model. Nothing in `crt/` uses these macros, so no member changed. |
 | `LLONG_*` `ULLONG_MAX` | extension | H | C99. Kept separate (§6). |
 
-### 3.6 `<locale.h>` (7.4): Missing
+### 3.6 `<locale.h>` (7.4): Done (#58)
 
 | Interface | Status | Evidence | Notes |
 |---|---|---|---|
-| `struct lconv`, `LC_ALL` `LC_COLLATE` `LC_CTYPE` `LC_MONETARY` `LC_NUMERIC` `LC_TIME`, `NULL` | Missing | none | |
-| `setlocale` | Missing | none | C locale only: it accepts `"C"`, `""` (which is also `"C"` here) and a null pointer (a query), returns `"C"`, and rejects anything else with a null pointer. **Estimate:** under 60 bytes. |
-| `localeconv` | Missing | none | Returns a static `struct lconv` with `decimal_point` `"."`, the other strings `""`, and the `char` members `CHAR_MAX`. **Estimate:** about 10 bytes of code and 30–40 of data. Fixing `<limits.h>` is necessary but not sufficient (F2, §5.1): the bytes of a `struct lconv` built into the library mean 255 to a consumer built without `-j` and -1 to one built with it, and neither is 127. It needs an explicit design, below. |
+| `struct lconv`, `LC_ALL` `LC_COLLATE` `LC_CTYPE` `LC_MONETARY` `LC_NUMERIC` `LC_TIME`, `NULL` | Done | H S T (`docs/spec/locale.md`, `tests/locale`) | C89's members in C89's order; Microsoft C's `LC_` values, 0 to 5 (#58) |
+| `setlocale` | Done | H L S T (`tests/locale/lconv`) | C locale only: `"C"`, `""` and a null pointer give `"C"`; anything else, or an invalid category, a null pointer (#58): 41, 54 and 54 bytes (small, compact, large) plus 2 of data. |
+| `localeconv` | Done | H L S T (`tests/locale/lconv`, built with and without `-j`, in every model) | Two members (F2): `localeconv`, whose `char` members hold 255, and `__libc16_localeconv_s`, holding 127, which `<locale.h>` calls through a macro when `__CHAR_SIGNED__` is defined; a program links only the one its flags select (`tests/locale/members`) (#58): 4, 6 and 6 bytes of code and 31, 51 and 51 of data each. |
 
 **`localeconv` and `char` signedness (F2).** The library is built once per model, without `-j`. A consumer may be built either way (GR-DOS uses `-j`; the others do not). So the `CHAR_MAX` stored in the `char` members must be chosen at the consumer's compile time, not the library's. The proposed design, to be settled in the ticket before the spec:
 
@@ -200,8 +200,8 @@ Types and macros:
 |---|---|---|---|
 | `size_t` `NULL` `EXIT_FAILURE` `EXIT_SUCCESS` `RAND_MAX` | Done | H | `RAND_MAX` 32767 |
 | `div_t` `ldiv_t` | Done | H T | with `div` and `ldiv` (#54) |
-| `wchar_t` | **Missing** | none | 7.10 requires it in `<stdlib.h>` too. `<stddef.h>`'s typedef needs a shared guard, as `size_t` has. |
-| `MB_CUR_MAX` | **Missing** | none | 1 in the C locale |
+| `wchar_t` | Done | H T | `unsigned short`, under the guard `_LIBC16_WCHAR_T` shared with `<stddef.h>` (#58) |
+| `MB_CUR_MAX` | Done | H T | 1 (#58) |
 
 Functions:
 
@@ -219,7 +219,7 @@ Functions:
 | `qsort` | Done | H L S T | not stable; guaranteed *n* log *n* |
 | `abs` `labs` | Done | H L S T (`tests/stdlib/div`) | 14 and 27 bytes in every model (#54) |
 | `div` `ldiv` | Done | H L S T (`tests/stdlib/div`) | They return structures through a static object in `DGROUP` (`CONST`), as every `__cdecl` structure return does (Q6: `docs/ABI.md`, "Structure return values"). `div` returns `INT_MIN / 1` without `idiv`, which cannot give -32768 on the 8086 (#54): `div` 49, 51 and 51 bytes plus 4 of data; `ldiv` 71, 73 and 77 plus 8, and links `__I4D`. |
-| `mblen` `mbtowc` `wctomb` `mbstowcs` `wcstombs` | **Missing** | none | C locale, single byte: each byte is its own character and `wchar_t` holds its value. **Estimate:** 20–60 bytes each. Real multibyte encodings (DBCS code pages) are §8.3. |
+| `mblen` `mbtowc` `wctomb` `mbstowcs` `wcstombs` | Done | H L S T (`tests/stdlib/mbchar`) | C locale, one byte per character, no shift states; a wide character above 255 has no multibyte form (#58): 36 to 58 bytes each in the small model, 45 to 79 with far data. |
 
 ### 3.14 `<string.h>` (7.11): Done (#55)
 

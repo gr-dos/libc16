@@ -178,6 +178,10 @@ $(TEST)/dos/dos.EXE: $(TEST)/dos/esafter.obj
 # setjmp also links its assembly checks.
 $(TEST)/setjmp/setjmp.EXE: $(TEST)/setjmp/sjasm.obj
 
+# lconvj is tests/locale/lconv.c built with plain char signed.
+$(TEST)/locale/lconvj.obj: tests/locale/lconv.c
+$(TEST)/locale/lconvj.obj: TCFLAGS += -j
+
 # signal also links its assembly helpers.
 $(TEST)/signal/signal.EXE: $(TEST)/signal/sigasm.obj
 

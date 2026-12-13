@@ -1,0 +1,4 @@
+# <locale.h> (docs/spec/locale.md); lconvj is lconv.c built with -j
+
+lconv  0 lconv
+lconvj 0 lconvj

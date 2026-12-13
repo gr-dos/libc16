@@ -1,0 +1,5 @@
+# Each test program links only the members it calls: lconv the structure
+# for unsigned plain char, lconvj (-j) the one for signed.
+
+lconv: cstart lconv setlocal strcmp
+lconvj: cstart lconvs setlocal strcmp

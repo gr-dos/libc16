@@ -15,6 +15,14 @@ typedef unsigned size_t;
 #define NULL ((void *)0)
 #endif
 
+#ifndef _LIBC16_WCHAR_T
+#define _LIBC16_WCHAR_T
+typedef unsigned short wchar_t;
+#endif
+
+/* The C locale's multibyte characters are single bytes */
+#define MB_CUR_MAX 1
+
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
 
@@ -46,6 +54,9 @@ char *        __cdecl getenv(const char *name);
 long          __cdecl labs(long j);
 ldiv_t        __cdecl ldiv(long numer, long denom);
 void *        __cdecl malloc(size_t size);
+int           __cdecl mblen(const char *s, size_t n);
+size_t        __cdecl mbstowcs(wchar_t *pwcs, const char *s, size_t n);
+int           __cdecl mbtowc(wchar_t *pwc, const char *s, size_t n);
 void          __cdecl qsort(void *base, size_t nmemb, size_t size,
                             int (__cdecl *compar)(const void *, const void *));
 int           __cdecl rand(void);
@@ -54,5 +65,7 @@ void          __cdecl srand(unsigned seed);
 long          __cdecl strtol(const char *nptr, char **endptr, int base);
 unsigned long __cdecl strtoul(const char *nptr, char **endptr, int base);
 int           __cdecl system(const char *cmd);
+size_t        __cdecl wcstombs(char *s, const wchar_t *pwcs, size_t n);
+int           __cdecl wctomb(char *s, wchar_t wc);
 
 #endif
