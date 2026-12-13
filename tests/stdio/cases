@@ -8,3 +8,7 @@ clear 0 clear
 fdopen 0 fdopen
 update 0 update
 updbuf 0 updbuf
+putsget 0 putsget <GETCHAR.TXT
+rewind 0 rewind
+perror 0 perror
+perrchk 0 perrchk

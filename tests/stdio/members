@@ -8,3 +8,7 @@ clear: clearerr close cstart doserr errno fclose fdtab fgetc fopen fputc open re
 fdopen: close cstart doserr dup errno fclose fdopen fdtab fgetc fgets fopen fputc fputs lseek memcmp open read setmode strcmp streams strlen write bufhook
 update: close cstart doserr errno fclose fdopen fdtab fflush fgetc fgets fopen fputc fputs fread fseek ftell lseek memcmp memcpy open read strcmp streams strlen unlink write bufhook
 updbuf: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgets fopen fputs free fseek ftell malloc memcpy open read setbuf setvbuf strcmp streams strlen unlink write
+putsget: bufexit bufhook bufio cstart doserr errno fdtab fflush fgetc fputc fputs free getchar malloc memcpy puts read setvbuf stdin stdout strlen write
+rewind: bufexit bufhook bufio close cstart doserr errno fclose fdtab fgetc fgets fopen fputc fputs free fseek ftell malloc memcpy open read rewind setvbuf strcmp streams strlen ungetc unlink write
+perror: bufexit bufhook bufio close cstart doserr dup2 errno fdtab fflush fputs free malloc memcpy open perror setvbuf stderr strerror strlen write
+perrchk: close cstart doserr errno fdtab memcmp open read strlen
