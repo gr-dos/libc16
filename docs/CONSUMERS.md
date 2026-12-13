@@ -238,6 +238,19 @@ Decisions:
 - **`dup2`** returns 0, as Microsoft C's does, not `fd2` as POSIX's does; callers that test for -1 work with either.
 - **`fdopen`** without `b` or `t` keeps the handle's mode (Microsoft's sets text), so that `fdopen(dup(fd), ...)` reads and writes as `fd` does.
 
+## 1.00
+
+1.00 (#89) completes the C90-oriented scope of #47: every C90 header but `<math.h>`, and 111 of C90's 146 library functions, with libkitchen16 0.04 providing the other 34 but `gets`, which is unsupported (`docs/C90-COVERAGE.md`); `<stdint.h>`, `<stdbool.h>`, `strnlen`, `strcasecmp`, `strncasecmp` and `getopt` beside them (#63). `docs/RELEASE-1.00.md` lists every change since 0.22 and the behaviour corrections among them, and is the verification report: every consumer above, and du16, fdimg16 and agi16, was built and tested against its own pin, 0.22 and 1.00. All pass. A program that does not call `fopen`, `fclose` or `atexit` is the same size as with 0.22; one that does grows by its share of these members (small / compact / large, bytes of code):
+
+| Member | Change | Why |
+|---|---|---|
+| `fopen` | +26 / +38 / +40, with the new `fmode` | mode parsing shared with `freopen` (#60) |
+| `fclose` | +13 / +17 / +26, and `tmphook`'s 2 / 2 / 4 bytes of BSS | removes a `tmpfile` file when one is open (#61) |
+| `atexit` | +6 / +6 / +12, and `aerun`'s 2 / 2 / 4 bytes of BSS | `atexit` functions run before `tmpfile` cleanup (#83) |
+| `strcspn` | 0 / +1 / +1 | strings past `PTRDIFF_MAX` (#83) |
+
+The largest change measured is PERL.EXE's 96 bytes (0.04%). From 1.00 the compatibility policy of `docs/ABI.md`, "Policy", applies: objects built against 0.22's headers link with 1.00 (§5.3 of the report).
+
 ## Using libc16
 
 A consumer gets libc16 from a release (DESIGN.md §3 and §9):

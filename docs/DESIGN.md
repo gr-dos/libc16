@@ -5,6 +5,8 @@
 **Target:** 16-bit real-mode DOS on Intel 8086/8088-compatible CPUs  
 **License goal:** MIT, with independently implemented and auditable source
 
+This is the design the MVP (0.01 to 0.03) was built to, and its decisions (§15) still hold. From 0.21 the scope grew, under #47, to a C90-oriented library for 1.00: `docs/C90-COVERAGE.md` records what 1.00 provides, what the optional gr-dos/libkitchen16 provides, and what is deliberately left out, and it supersedes §1's "grows in response to demonstrated needs" and decision 3's "only what consumers need" for the C90 interfaces. `docs/ABI.md`, "Policy", settles §14's question of compatibility after the first stable release.
+
 ## 1. Purpose
 
 `libc16` is a small, modular C runtime and support library for the GR-DOS ecosystem. It enables programs compiled with Open Watcom's 16-bit C compiler to run **without linking any Open Watcom runtime implementation**. Its primary consumers are the `gr-dos/*16` utility repositories, followed by the GR-DOS operating-system distribution and its C-based commands.
@@ -303,7 +305,7 @@ These need implementation evidence, not further top-level policy debate:
 - The smallest conforming I/O API required by the first migrated utility, especially how to avoid unnecessarily dragging in general `stdio`.
 - Which arithmetic helper symbols are emitted by each participating consumer and how to isolate them.
 - Consumer metadata schema and manifest file format; the behavior of discovery/pinning matters more than YAML versus another format.
-- Version/ABI compatibility policy after the first stable release and how downstream consumers pin updates.
+- Version/ABI compatibility policy after the first stable release and how downstream consumers pin updates. (Settled for 1.00: `docs/ABI.md`, "Policy"; consumers pin a release by version and SHA-256, `docs/CONSUMERS.md`, "Using libc16".)
 
 These questions may change implementation details, but not the agreed platform, modularity, licensing, consumer ordering, or testability principles.
 

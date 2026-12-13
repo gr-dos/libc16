@@ -1,8 +1,8 @@
 #!/usr/bin/env perl
 #
 # Check a release ZIP against the tree it was built from: its checksum
-# file, its single top-level directory, the required files, the headers
-# and library byte for byte, and a passing audit.
+# file, its single top-level directory, the required files, the headers,
+# documents and libraries byte for byte, and a passing audit.
 #
 # usage: scripts/check-dist libc16-VERSION.zip VERSION
 
@@ -47,13 +47,25 @@ my %got = map { (s{^\Q$top\E/}{}r => $entries{$_}) } keys %entries;
 my %libs = ('lib/LIBC16.LIB' => 'build/s/LIBC16.LIB', 'lib/LIBC16C.LIB' => 'build/c/LIBC16C.LIB',
             'lib/LIBC16L.LIB' => 'build/l/LIBC16L.LIB');
 for my $f (sort(keys %libs), qw(VERSION LICENSE README.md BUILD.txt
-              docs/ABI.md docs/DESIGN.md docs/LICENSE-PROVENANCE.md
-              docs/CONSUMERS.md docs/AUDIT.txt tools/fetch-watcom)) {
+              docs/ABI.md docs/C90-COVERAGE.md docs/DESIGN.md
+              docs/LICENSE-PROVENANCE.md docs/CONSUMERS.md docs/AUDIT.txt
+              tools/fetch-watcom)) {
     bad("$f is missing") unless exists $got{$f};
 }
 bad('VERSION is not ' . $version) unless ($got{VERSION} // '') eq "$version\n";
 for my $f (sort keys %libs) {
     bad("$f differs from $libs{$f}") unless ($got{$f} // '') eq slurp($libs{$f});
+}
+
+# Every document in docs/ and docs/spec/, unchanged, and no other; the
+# release's own AUDIT.txt is added by make-dist.
+my %docs;
+find({ no_chdir => 1, wanted => sub { $docs{$_} = 1 if m{^docs/(?:spec/)?[^/]+\.md$} && -f $_ } }, 'docs');
+for my $d (sort keys %docs) {
+    bad("$d is missing or differs") unless ($got{$d} // "\0") eq slurp($d);
+}
+for my $f (grep { m{^docs/} } sort keys %got) {
+    bad("$f is not a document of this tree") unless $docs{$f} || $f eq 'docs/AUDIT.txt';
 }
 
 # Exactly the public headers, unchanged.
