@@ -220,7 +220,7 @@ members = $(firstword $(wildcard tests/$(1)/members.$(MODEL)) tests/$(1)/members
 test: $(TEST_EXES) $(PLUS_EXES) $(SUITE_EXES) $(OWNENT)
 	@echo '=== model $(MODEL)'
 	. ./$(TOOLS) && scripts/check-8086 $(MEMBERS) $(TEST_OBJS) $(PLUS)/unused.obj
-	. ./$(TOOLS) && PATH=$$WATCOM/binl64:$$PATH && tests/check-abi $(MODEL) $(TEST)/abi $(TCFLAGS)
+	. ./$(TOOLS) && PATH=$$WATCOM/binl64:$$PATH && tests/check-abi $(MODEL) $(TEST)/abi $(LIB) $(TCFLAGS)
 	tests/check-members $(TEST)/startup $(call members,startup)
 	tests/check-selective $(TEST)/startup $(PLUS)
 	tests/run-dos $(TEST)/startup tests/startup/cases

@@ -10,13 +10,14 @@ check-abi - check the calling convention contract of docs/ABI.md
 
 =head1 SYNOPSIS
 
-  tests/check-abi MODEL OUTDIR WCC-FLAGS...
+  tests/check-abi MODEL OUTDIR LIBRARY WCC-FLAGS...
 
 =head1 DESCRIPTION
 
 Compiles the call-site fixtures in tests/abi with C<wcc> and WCC-FLAGS, the
 flags a consumer uses for memory model MODEL (C<s>, C<c> or C<l>), into
-OUTDIR, disassembles them with C<wdis>, and checks what docs/ABI.md states:
+OUTDIR, disassembles them with C<wdis>, links some with C<wlink> and
+LIBRARY (that model's libc16), and checks what docs/ABI.md states:
 
 =over
 
@@ -42,7 +43,11 @@ compiler's types, both with plain C<char> unsigned (the default) and with
 C<-j> (signed): F<tests/abi/limits.c> compiles only if they do;
 
 =item * C<< <stdio.h> >> does not declare C<gets>: F<tests/abi/gets.c> does not
-compile;
+compile, and the compiler's reason is that C<gets> has no prototype, while
+F<fgets.c>, the same with C<fgets>, compiles; and no member defines it:
+F<getsext.c>, which declares C<gets> itself, compiles but does not link,
+the linker naming C<_gets> as undefined, while with C<-DCONTROL> (C<fgets>)
+it links;
 
 =item * the C<LIBC16_KITCHEN16> opt-in, with the stub parts in F<tests/abi/k16>:
 C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
@@ -56,8 +61,8 @@ Prints one line per check and exits 1 if any fails.
 
 =cut
 
-my ($model, $out, @flags) = @ARGV;
-die "usage: $0 MODEL OUTDIR WCC-FLAGS...\n" unless @flags && $model =~ /^[scl]$/;
+my ($model, $out, $lib, @flags) = @ARGV;
+die "usage: $0 MODEL OUTDIR LIBRARY WCC-FLAGS...\n" unless @flags && $model =~ /^[scl]$/ && -f $lib;
 my $call = $model eq 'l' ? 'far' : 'near';
 my $dir = 'tests/abi';
 mkdir $out unless -d $out;
@@ -83,7 +88,11 @@ my @helper_calls = $dis{arith} =~ /^\t(?:call|jmp)\t+(\w+) ptr __[IU][48]/mg;
 check("arithmetic helpers are $call calls", @helper_calls == 14 && !grep { $_ ne $call } @helper_calls);
 check('<limits.h> and <stddef.h> values, plain char unsigned', compile('limits'));
 check('<limits.h> and <stddef.h> values, plain char signed (-j)', compile('limits', '-j'));
-check('gets is not declared', !compile('gets'));
+check('gets is not declared', !compile('gets') && slurp("$out/gets.err") =~ /W131: No prototype found for function 'gets'/);
+check('fgets, the control for gets, compiles', compile('fgets'));
+check('getsext compiles', compile('getsext'));
+check('no member defines gets', !link_lib('getsext') && slurp("$out/getsext.lnk") =~ /\b_gets is an undefined reference/);
+check('getsext with fgets links', compile('getsext', '-DCONTROL') && link_lib('getsext'));
 my @k16 = ('-DLIBC16_KITCHEN16', '-Itests/abi/k16');
 check('LIBC16_KITCHEN16: the headers include the parts', compile('k16opt', @k16));
 check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k16lib', @k16));
@@ -102,6 +111,26 @@ sub compile ($name, @extra) {
   }
   waitpid $pid, 0;
   return $? == 0;
+}
+
+# Links OUTDIR/NAME.obj with the library into a DOS program, the
+# linker's messages in OUTDIR/NAME.lnk; true if it linked.
+sub link_lib ($name) {
+  my $pid = fork // die;
+  if (!$pid) {
+    open STDOUT, '>', "$out/$name.lnk";
+    open STDERR, '>&', \*STDOUT;
+    exec 'wlink', 'option', 'quiet,', 'nodefaultlibs', 'format', 'dos', 'name', "$out/$name.exe",
+      'file', "$out/$name.obj", 'library', $lib;
+  }
+  waitpid $pid, 0;
+  return $? == 0;
+}
+
+sub slurp ($file) {
+  open my $fh, '<', $file;
+  local $/;
+  return scalar <$fh>;
 }
 
 sub disassemble ($name) {
