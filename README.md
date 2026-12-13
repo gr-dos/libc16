@@ -1,45 +1,62 @@
 # libc16
 
 A small C runtime for 16-bit MS-DOS programs built with Open Watcom C:
-small memory model, 8086 instructions, DOS 2.0 and later. Each function
-is its own library member, so a program links only what it calls, and
-no Open Watcom runtime code is used (`docs/LICENSE-PROVENANCE.md`).
-MIT licensed.
+small, compact and large memory models, 8086 instructions, DOS 2.0 and
+later. Each function is its own library member, so a program links only
+what it calls, and no Open Watcom runtime code is used
+(`docs/LICENSE-PROVENANCE.md`). MIT licensed.
 
-It provides what the `gr-dos/*16` utilities and GR-DOS's ATTRIB, MEM and
-FDISK need (`docs/CONSUMERS.md`): the `.EXE` startup, `argc`/`argv`, `exit`
-and `atexit`; string and memory functions, `memchr` included, with `memcpy`,
-`memmove`, `memset` and `_fmemcpy` a word at a time;
-`open`/`read`/`write`/`lseek` and friends with text mode, `isatty`, `dup`
-and `dup2`, and `_doserrno` beside `errno`; `rename`, `unlink`, `remove`, `stat`, `fstat`, `getcwd`,
-`chdir`, `mkdir` and `rmdir`; stdio streams with `fopen` and
-`fdopen` (update modes included), `fgets`, `fputs`, `fseek`, `ftell`, `clearerr` and character
-I/O, unbuffered unless the program asks for a buffer with `setvbuf` or
-`setbuf`; `strtol`, `strtoul`, `qsort`, `rand`, `srand` and `abort`;
-`setjmp` and `longjmp`; `system`, `libc16_systeme` (`system` with an environment), `spawnl`,
-`spawnv`, `spawnve`, `spawnvp`, `spawnvpe` and `getpid`; `signal` and `raise`, with `SIGINT`
-from Ctrl-C; `time`,
-`gmtime`, `localtime` and `strftime`;
-`malloc`/`free`; `_dos_findfirst`/`_dos_findnext`, `_dos_getftime`/`_dos_setftime`, `int86`/`int86x`,
-`intdos`/`intdosx`, `segread`, `bdos`, `kbhit`, `getch`, `putch`, `getenv` and `_fullpath`; the compiler's 32- and 64-bit helpers; and
-`libc16_ultoa`/`libc16_ltoa` in place of `printf`, which libc16 does not
-have; and `libc16_glob`/`libc16_globfree`, opt-in wildcard expansion of
-file operands. `docs/spec/` describes each function; `docs/ABI.md` is the
-contract with the programs that link it.
+**Scope.** libc16 1.00 is a C89/ISO C90-oriented library, not a complete
+hosted C90 implementation. It has every C90 header but `<math.h>`, and
+111 of C90's 146 library functions and function-like macros; the
+coverage, the gaps and the reasons are in `docs/C90-COVERAGE.md`.
+
+- **In libc16:** `<assert.h>`, `<ctype.h>`, `<errno.h>`, `<float.h>`,
+  `<limits.h>`, `<locale.h>` (the C locale only), `<setjmp.h>`,
+  `<signal.h>`, `<stdarg.h>`, `<stddef.h>`, `<string.h>`; `<stdio.h>`'s
+  streams and unformatted I/O, with `freopen`, `tmpfile`, `tmpnam`,
+  `fgetpos`/`fsetpos` and buffering through `setvbuf`/`setbuf`;
+  `<stdlib.h>` but `atof` and `strtod`; `<time.h>` but `difftime`.
+- **In the optional gr-dos/libkitchen16:** the `printf` and `scanf`
+  families, `atof`, `strtod`, `difftime` and all of `<math.h>`, with the
+  compiler's floating-point helpers. A program links it before libc16
+  and may define `LIBC16_KITCHEN16` so that the standard headers declare
+  them (`docs/ABI.md`, "Cross-library ABI"). libc16 alone never links a
+  formatting engine or floating point.
+- **Not provided:** `gets`, deliberately: it cannot be told the size of
+  its buffer (`docs/spec/stdio.md`). Locales other than `"C"`, and wide
+  characters beyond single bytes.
+- **Later C and POSIX:** `<stdint.h>`, `<stdbool.h>`, `strnlen`,
+  `strcasecmp`/`strncasecmp` (`<strings.h>`) and `getopt` (`<unistd.h>`).
+- **DOS and Microsoft C:** `open`/`read`/`write`/`lseek` and friends with
+  text mode, `isatty`, `dup`, `dup2` and `_doserrno`; `stat`, `fstat`,
+  `utime`, `getcwd`, `chdir`, `mkdir`, `rmdir`; `system`,
+  `libc16_systeme` and the `spawn` functions; `_dos_findfirst` and the
+  other `_dos_` calls, `int86`/`int86x`, `intdos`/`intdosx`, `segread`,
+  `bdos`, `kbhit`, `getch`, `putch`, `_harderr`, `_fmemcpy`, `_fullpath`,
+  `strdup`, `stricmp` and the like; `libc16_ultoa`/`libc16_ltoa` for
+  simple number formatting without `printf`; `libc16_glob` for wildcard
+  file operands; and the compiler's 32- and 64-bit integer helpers.
+
+`docs/spec/` describes each function; `docs/ABI.md` is the contract with
+the programs that link it, including what stays compatible from 1.00 on
+(`docs/ABI.md`, "Policy"). `docs/CONSUMERS.md` lists the programs that
+use it and the release notes, and `docs/RELEASE-1.00.md` is the 1.00
+release report: what was verified, how, and the measurements.
 
 ## Using a release
 
 Each release has `libc16-VERSION.zip` and `libc16-VERSION.zip.sha256`.
 Check the archive before unpacking it:
 
-    sha256sum -c libc16-0.01.zip.sha256
-    unzip libc16-0.01.zip
+    sha256sum -c libc16-1.00.zip.sha256
+    unzip libc16-1.00.zip
 
 It holds one directory:
 
 | Path | What |
 |---|---|
-| `libc16-0.01/VERSION` | the version |
+| `libc16-1.00/VERSION` | the version |
 | `lib/LIBC16.LIB`, `lib/LIBC16C.LIB`, `lib/LIBC16L.LIB` | the library for the small, compact and large memory models |
 | `include/` | the public headers |
 | `docs/` | the ABI, design, C90 coverage, provenance and per-function specs, and the similarity audit (`AUDIT.txt`) |
@@ -51,16 +68,16 @@ Compile with the Open Watcom snapshot named in `BUILD.txt`, with its
 default register calling convention, and only libc16's headers; link
 with no default libraries:
 
-    wcc -zl -zld -x -ms -0 -s -bt=dos -Ilibc16-0.01/include hello.c
+    wcc -zl -zld -x -ms -0 -s -bt=dos -Ilibc16-1.00/include hello.c
     wlink option nodefaultlibs format dos file hello.obj \
-        library libc16-0.01/lib/LIBC16.LIB
+        library libc16-1.00/lib/LIBC16.LIB
 
 For the compact model compile with `-mc` and link `LIBC16C.LIB`; for
 the large model, `-ml` and `LIBC16L.LIB` (DESIGN.md, decision 11). The
 medium and huge models are not provided.
 
 `docs/ABI.md`, "Consumer build", explains each flag. On Linux,
-`libc16-0.01/tools/fetch-watcom DIR` downloads the snapshot into `DIR`,
+`libc16-1.00/tools/fetch-watcom DIR` downloads the snapshot into `DIR`,
 checks its SHA-256 and prints the directory to use as `WATCOM` (run
 `$WATCOM/binl64/wcc`). On DOS, the same snapshot's DOS-hosted `wcc.exe`
 and `wlink.exe` (in `binw`, under DOS/4GW, so a 386 or later) take the
