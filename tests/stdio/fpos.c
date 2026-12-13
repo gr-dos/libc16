@@ -1,6 +1,7 @@
 /* fgetpos and fsetpos (docs/spec/stdio.md) */
 
 #include <errno.h>
+#include <io.h>
 #include <stdio.h>
 #include <string.h>
 #include "check.h"
@@ -51,6 +52,24 @@ static void keeps_error(void)
     CHECK(ferror(fp));
     CHECK(fgetc(fp) == 'e');
     CHECK(fclose(fp) == 0);
+}
+
+/* DOS's seek fails (#77 F3): the stream's handle is closed under it, so
+ * INT 21h function 42h returns error 6, invalid handle. fgetpos fails
+ * with *pos unchanged and fsetpos fails, both with EBADF. */
+static void seek_fails(void)
+{
+    fpos_t p = 1234L, q = 0L;
+    FILE *fp = fopen("FPOS.TXT", "rb");
+
+    CHECK(fp != NULL && close(fileno(fp)) == 0);
+    errno = 0;
+    CHECK(fgetpos(fp, &p) != 0 && p == 1234L && errno == EBADF);
+    errno = 0;
+    CHECK(fsetpos(fp, &q) != 0 && errno == EBADF);
+    /* fclose still releases the stream, failing on the handle */
+    errno = 0;
+    CHECK(fclose(fp) == EOF && errno == EBADF);
 }
 
 int main(void)
@@ -115,6 +134,7 @@ int main(void)
     CHECK(fp != NULL && fgets(line, sizeof line, fp) != NULL && strcmp(line, "Jello") == 0);
     CHECK(fclose(fp) == 0);
     keeps_error();
+    seek_fails();
     CHECK(remove("FPOS.TXT") == 0);
 
     far_positions();
