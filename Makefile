@@ -126,7 +126,8 @@ TEST_OBJS := $(patsubst %,$(TEST)/startup/%.obj,$(STARTUP)) $(TEST)/startup/code
 	$(TEST)/startup/ownstart.obj $(TEST)/startup/ownent.obj \
 	$(TEST)/startup/inittab.obj $(TEST)/startup/finitab.obj \
 	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/stdio/nmhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/sret/sretasm.obj $(TEST)/signal/sigasm.obj $(TEST)/locale/half/lmixj.obj \
-	$(TEST)/getopt/half/getoptj.obj $(TEST)/support/testio.obj \
+	$(TEST)/getopt/half/getoptj.obj $(TEST)/string/half/stricmpj.obj $(TEST)/string/half/strnicj.obj \
+	$(TEST)/support/testio.obj \
 	$(SUITE_EXES:.EXE=.obj)
 
 $(TEST)/%.obj: tests/%.c $(HEADERS) $(TOOLS)
@@ -216,6 +217,15 @@ $(TEST)/stdlib/mbcharj.obj: TCFLAGS += -j
 # lmix links one translation unit built without -j and one with it.
 $(TEST)/locale/lmix.EXE: $(TEST)/locale/half/lmixj.obj
 $(TEST)/locale/half/lmixj.obj: TCFLAGS += -j
+
+# casecmpj is tests/string/casecmp.c built with plain char signed, linked
+# with stricmp and strnicmp built the same way, before the library.
+$(TEST)/string/casecmpj.obj: TCFLAGS += -j
+$(TEST)/string/casecmpj.obj: tests/string/casecmp.c
+$(TEST)/string/casecmpj.EXE: $(TEST)/string/half/stricmpj.obj $(TEST)/string/half/strnicj.obj
+$(TEST)/string/half/stricmpj.obj $(TEST)/string/half/strnicj.obj: TCFLAGS += -j
+$(TEST)/string/half/stricmpj.obj: crt/stricmp.c
+$(TEST)/string/half/strnicj.obj: crt/strnicmp.c
 
 # gojay links crt/getopt.c built with plain char signed, before the
 # library, so that it runs instead of the library's getopt.
