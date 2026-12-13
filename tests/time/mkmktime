@@ -92,6 +92,42 @@ my @est = (
   [59,59,18,31,11,69,0,0,-1],
 );
 
+# For each further zone: the ends of time_t's range in its local time
+# (with tm_isdst as localtime gives it, and -1), one second beyond each,
+# and normalisation across day and year boundaries.
+sub zone_cases ($tz, $dl) {
+  my @c;
+  for my $t (2**31 - 1, -2**31) {
+    my $tm = localtime16($t, $tz, $dl);
+    my @f = (@$tm[0 .. 5], 0, 0);
+    push @c, [@f, $tm->[8]], [@f, -1];
+    my @g = @f;
+    $g[0] += $t > 0 ? 1 : -1;
+    push @c, [@g, $tm->[8]], [@g, -1];
+  }
+  push @c,
+    [0,0,12,4,6,124,0,0,-1], [0,0,12,15,0,124,0,0,0], [0,0,12,15,0,124,0,0,1],
+    [60,59,23,31,11,99,0,0,-1], [-1,0,0,1,0,100,0,0,-1], [0,0,24,31,11,123,0,0,-1],
+    [0,0,-1,1,0,124,0,0,-1], [0,0,0,0,0,124,0,0,-1], [0,0,0,366,0,123,0,0,-1],
+    [0,0,0,1,12,99,0,0,-1], [0,0,0,1,0,70,0,0,-1], [59,59,23,31,11,69,0,0,-1],
+    [0,-1440,0,2,0,70,0,0,-1], [0,0,48,30,11,69,0,0,-1];
+  return \@c;
+}
+
+# name (the program's argument), offset, daylight saving, cases. The TZ
+# of each is set in tests/time/cases.
+my @zones = (
+  ['utc', 0, 0, \@utc],                    # TZ unset
+  ['est', 18000, 1, \@est],                # EST5EDT
+  ['utc0', 0, 0, zone_cases(0, 0)],        # UTC0
+  ['cet', -3600, 0, zone_cases(-3600, 0)], # CET-1
+  ['nst', 12600, 0, zone_cases(12600, 0)], # NST3:30
+  ['west', 89999, 0, zone_cases(89999, 0)],        # WWW24:59:59
+  ['east', -89999, 0, zone_cases(-89999, 0)],      # EEE-24:59:59
+  ['westd', 89999, 1, zone_cases(89999, 1)],       # WWW24:59:59DDD
+  ['eastd', -89999, 1, zone_cases(-89999, 1)],     # EEE-24:59:59DDD
+);
+
 sub table ($name, $cases, $tz, $dl) {
   say "static const struct mcase ${name}[] = {";
   for my $f (@$cases) {
@@ -107,5 +143,7 @@ sub table ($name, $cases, $tz, $dl) {
   say "};";
 }
 
-table('utc', \@utc, 0, 0);
-table('est', \@est, 18000, 1);
+table($_->[0], $_->[3], $_->[1], $_->[2]) for @zones;
+say "static const struct zone zones[] = {";
+say "    { \"$_->[0]\", $_->[0], sizeof $_->[0] / sizeof $_->[0]\[0] }," for @zones;
+say "};";
