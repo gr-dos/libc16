@@ -17,16 +17,19 @@
 
 /* After fp has been closed: removes its file if it is temporary. fp may
  * be stdin, stdout or stderr, outside the table, so it is compared with
- * each slot rather than subtracted from the table's address. */
+ * each slot rather than subtracted from the table's address, and each
+ * path is indexed in its own row of __libc16_tmps. */
 static void tmpdel(FILE *fp)
 {
-    FILE *s = __libc16_streams;
-    char *path = __libc16_tmps[0];
+    unsigned i;
 
-    for (; s != __libc16_streams + STREAMS; s++, path += FILENAME_MAX)
-        if (s == fp && *path != '\0') {
-            (void)unlink(path);
-            *path = '\0';
+    for (i = 0; i < STREAMS; i++)
+        if (fp == &__libc16_streams[i]) {
+            if (__libc16_tmps[i][0] != '\0') {
+                (void)unlink(__libc16_tmps[i]);
+                __libc16_tmps[i][0] = '\0';
+            }
+            break;
         }
 }
 
