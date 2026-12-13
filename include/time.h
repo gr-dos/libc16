@@ -21,6 +21,11 @@ typedef unsigned size_t;
 typedef long time_t;
 #endif
 
+/* Elapsed milliseconds since the program started, from the BIOS tick
+ * count (about 55 ms a tick): wall-clock time, not processor time. */
+typedef long clock_t;
+#define CLOCKS_PER_SEC 1000
+
 struct tm {
     int tm_sec;     /* 0 to 60 */
     int tm_min;     /* 0 to 59 */
@@ -40,6 +45,7 @@ extern int    __cdecl daylight;
 extern char * __cdecl tzname[2];
 
 char *      __cdecl asctime(const struct tm *tm);
+clock_t     __cdecl clock(void);
 char *      __cdecl ctime(const time_t *t);
 struct tm * __cdecl gmtime(const time_t *t);
 struct tm * __cdecl localtime(const time_t *t);
