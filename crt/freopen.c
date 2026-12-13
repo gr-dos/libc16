@@ -4,11 +4,12 @@
 #include <io.h>
 #include <stdio.h>
 #include <sys/stat.h>
+#include "io16.h"
 #include "stdio16.h"
 
 FILE * __cdecl freopen(const char *path, const char *mode, FILE *fp)
 {
-    int oflag, fd;
+    int oflag, fd, old = fp->_fd;
     unsigned char flag;
 
     /* Nothing changes unless path and mode will do. */
@@ -36,6 +37,17 @@ invalid:
     fp->_cnt = 0;
     if ((fd = open(path, oflag, S_IREAD | S_IWRITE)) == -1)
         return NULL;
+    /* A stream on handle 0, 1 or 2 (stdin, stdout, stderr) keeps it even
+     * if DOS gave a lower one that was free, unless that handle is now
+     * another file's (the stream was closed and its handle reused). */
+    if ((unsigned)old < 3 && fd != old && DOS_FAILED(__libc16_dos_devinfo(old))) {
+        int moved = dup2(fd, old);
+
+        (void)close(fd);
+        if (moved != 0)
+            return NULL;        /* errno from dup2; the stream closed */
+        fd = old;
+    }
     fp->_fd = fd;
     fp->_flag = flag;
     return fp;
