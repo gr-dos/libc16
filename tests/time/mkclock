@@ -1,0 +1,33 @@
+#!/usr/bin/env perl
+
+# Prints the table of tests/time/clkconv.c: clock's result for chosen tick
+# counts T, computed on the host as floor(T * 65536000 / 1193182) in
+# Perl's 64-bit integers, independently of the library, or -1 past
+# 39,098,187 ticks (docs/spec/time.md, "clock").
+
+use 5.042;
+use warnings;
+use integer;
+
+my $day = 1573040;          # 1800h * 10000h + B0h: the BIOS count's day
+my $max = 39098187;         # the most ticks whose time fits a long
+
+my @t = (
+  0, 1, 2, 3,                       # zero and single ticks
+  18, 19, 182,                      # about 1 and 10 seconds
+  65, 66,                           # T * 65536000 passes 2^32
+  1193, 1194,                       # the result passes 65535
+  32767, 32768, 65535, 65536, 65537, # T's own word boundaries
+  78197, 78198,                     # T * 54925 passes 2^32 (the spec's note)
+  $day - 1, $day, $day + 1,         # one BIOS day
+  2 * $day, 5 * $day + 12345, 24 * $day,
+  $max - 1, $max, $max + 1,         # the last result and the first -1
+  $max + 2, 25 * $day,
+);
+
+say 'static const struct ccase cases[] = {';
+for my $t (@t) {
+  my $want = $t > $max ? -1 : $t * 65536000 / 1193182;
+  say "    { ${t}L, ${want}L },";
+}
+say '};';

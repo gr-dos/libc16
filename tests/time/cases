@@ -61,5 +61,8 @@ mkonly 0 mkonly
 asconly 0 asconly
 ctonly 0 ctonly
 
+# clock's conversion, deterministic, against tests/time/mkclock's values
+clkconv 0 clkconv
+
 # clock (docs/spec/time.md); sets the DOS time to 23:59:59.50 and back
 ticks 0 ticks

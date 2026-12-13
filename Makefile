@@ -8,8 +8,9 @@
 #                 checks in tests/ (ABI, link maps, 8086 instructions,
 #                 selective linking) and the programs under DOSBox-X
 #   make check-gen
-#                 check that generated test data (tests/time/mktime.c's
-#                 tables) matches its generator; part of make test
+#                 check that generated test data (the tables of
+#                 tests/time/mktime.c and clkconv.c) matches its generator;
+#                 part of make test
 #   make audit    compare each library's code with Open Watcom's runtime
 #                 library for the same model and print only scores
 #                 (decision 6)
@@ -308,9 +309,10 @@ clean:
 	rm -rf $(foreach m,$(MODELS),$(BUILD)/$(m)) $(STAGE) $(DIST)
 
 # Host-side checks that generated test data matches its generator
-# (tests/time/mkmktime); Perl only, no DOS tools.
+# (tests/time/mkmktime, tests/time/mkclock); Perl only, no DOS tools.
 check-gen:
-	tests/time/check-mktime
+	tests/check-generated tests/time/mkmktime tests/time/mktime.c
+	tests/check-generated tests/time/mkclock tests/time/clkconv.c
 
 FORCE:
 

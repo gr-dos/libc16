@@ -14,3 +14,4 @@ ticks: clock clockini cstart i4m i8m u8d u8div
 mkonly: cstart getenv i4d i4m mktime timecal tzdata tzset u4d
 asconly: asctime cstart strcmp u4d
 ctonly: asctime cstart ctime getenv i4d i4m localtim strcmp timecal tzdata tzset u4d
+clkconv: clock clockini cstart i4d i4m i8m u4d u8d u8div
