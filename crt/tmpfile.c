@@ -43,7 +43,7 @@ FILE * __cdecl tmpfile(void)
 {
     FILE *fp;
     char *path;
-    unsigned len;
+    unsigned len, tries;
     int fd;
 
     if ((fp = __libc16_stream()) == NULL)
@@ -57,7 +57,14 @@ FILE * __cdecl tmpfile(void)
         ;
     if (path[len - 1] != '\\')
         path[len++] = '\\';
+    /* A name free when tmpnext looked may exist by the open; at most
+     * TMP_MAX opens are tried, so that this cannot go on for ever. */
+    tries = TMP_MAX;
     do {
+        if (tries-- == 0) {
+            errno = EEXIST;
+            goto fail;
+        }
         if (__libc16_tmpnext(path + len) == 0)
             goto fail;
         fd = open(path, O_RDWR | O_CREAT | O_EXCL | O_BINARY, S_IREAD | S_IWRITE);

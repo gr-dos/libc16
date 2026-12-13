@@ -23,3 +23,4 @@ frestd: bufhook close cstart doserr dosexec dup dup2 envblock errno fclose fdtab
 frekid: cstart
 # freopen alone: no streams, fopen, bufio, malloc, free or setvbuf.
 freonly: bufhook close cstart doserr dup dup2 errno fdtab fmode fputs freopen memcmp open read stdout strlen tmphook unlink write
+tmpfail: access bufhook close cstart doserr errno fclose fdtab fmode fopen fread getcwd memcmp memcpy open read strcmp streams tmpexit tmpfile tmphook tmpnam unlink write

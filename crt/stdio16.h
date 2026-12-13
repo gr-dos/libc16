@@ -66,7 +66,9 @@ int __libc16_bufset(FILE *fp, char *buf, int mode, unsigned size,
  *
  * crt/tmpnam.c: __libc16_tmpname stores the name numbered n (1 to TMP_MAX)
  * in buf; __libc16_tmpnext stores the next name that does not exist and
- * returns its number, or 0 with errno EEXIST if every name exists.
+ * returns its number, or 0 with errno EEXIST if every name exists, or with
+ * errno and _doserrno from DOS if checking a name fails otherwise than
+ * "file not found".
  *
  * crt/tmphook.c: the removal fclose and freopen call after closing a
  * stream, null until tmpfile sets it.

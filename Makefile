@@ -118,7 +118,7 @@ SUITE_EXES := $(patsubst tests/%.c,$(TEST)/%.EXE,$(SUITE_SRCS))
 TEST_OBJS := $(patsubst %,$(TEST)/startup/%.obj,$(STARTUP)) $(TEST)/startup/codepad.obj $(TEST)/startup/codeodd.obj \
 	$(TEST)/startup/ownstart.obj $(TEST)/startup/ownent.obj \
 	$(TEST)/startup/inittab.obj $(TEST)/startup/finitab.obj \
-	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/sret/sretasm.obj $(TEST)/signal/sigasm.obj $(TEST)/locale/half/lmixj.obj \
+	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/stdio/nmhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/sret/sretasm.obj $(TEST)/signal/sigasm.obj $(TEST)/locale/half/lmixj.obj \
 	$(TEST)/support/testio.obj \
 	$(SUITE_EXES:.EXE=.obj)
 
@@ -173,6 +173,10 @@ $(TEST)/io/doserrno.EXE: $(TEST)/stdbuf/wrhook.obj
 
 # stdio's seek test also links it, to make fseek's and ftell's seeks fail.
 $(TEST)/stdio/seek.EXE: $(TEST)/io/seekfail.obj
+
+# tmpfail links a hook that makes tmpnam's attribute check fail and
+# tmpfile's every open find a file.
+$(TEST)/stdio/tmpfail.EXE: $(TEST)/stdio/nmhook.obj
 
 # The buffered-output tests that count, shorten or fail DOS writes link
 # a hook on them.

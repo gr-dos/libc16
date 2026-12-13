@@ -27,14 +27,21 @@ void __libc16_tmpname(char *buf, unsigned n)
 unsigned __libc16_tmpnext(char *buf)
 {
     unsigned i;
+    unsigned long r;
 
     for (i = 0; i < TMP_MAX; i++) {
         if (++count > TMP_MAX)
             count = 1;
         __libc16_tmpname(buf, count);
-        /* Free unless DOS gives its attributes. */
-        if (DOS_FAILED(__libc16_dos_getattr(buf)))
+        /* Taken if DOS gives its attributes, free if DOS says there is no
+         * such file (error 2); any other error is passed on. */
+        r = __libc16_dos_getattr(buf);
+        if (!DOS_FAILED(r))
+            continue;
+        if (DOS_AX(r) == 2)
             return count;
+        (void)__libc16_doserr(DOS_AX(r));
+        return 0;
     }
     errno = EEXIST;
     return 0;
