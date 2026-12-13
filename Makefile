@@ -7,6 +7,9 @@
 #   make test     build the test programs against each library and run the
 #                 checks in tests/ (ABI, link maps, 8086 instructions,
 #                 selective linking) and the programs under DOSBox-X
+#   make check-gen
+#                 check that generated test data (tests/time/mktime.c's
+#                 tables) matches its generator; part of make test
 #   make audit    compare each library's code with Open Watcom's runtime
 #                 library for the same model and print only scores
 #                 (decision 6)
@@ -58,6 +61,9 @@ all: lib stage
 
 lib test audit:
 	set -e; for m in $(MODELS); do $(MAKE) --no-print-directory MODEL=$$m $@; done
+
+# The generated test data is checked once, before the models.
+test: check-gen
 
 $(LIBS): FORCE
 	$(MAKE) --no-print-directory MODEL=$(word 2,$(subst /, ,$@)) lib
@@ -293,7 +299,12 @@ src: scripts/make-src scripts/check-src
 clean:
 	rm -rf $(foreach m,$(MODELS),$(BUILD)/$(m)) $(STAGE) $(DIST)
 
+# Host-side checks that generated test data matches its generator
+# (tests/time/mkmktime); Perl only, no DOS tools.
+check-gen:
+	tests/time/check-mktime
+
 FORCE:
 
-.PHONY: all lib test audit stage install dist src clean FORCE
+.PHONY: all lib test audit stage install dist src clean check-gen FORCE
 .DELETE_ON_ERROR:
