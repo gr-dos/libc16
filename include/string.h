@@ -1,5 +1,5 @@
-/* string.h - libc16 (C89 7.11, and Microsoft C's _fmemcpy, strdup, stricmp,
- * strlwr, strnicmp and strupr) */
+/* string.h - libc16 (C89 7.11, Microsoft C's _fmemcpy, strdup, stricmp,
+ * strlwr, strnicmp and strupr, and POSIX's strnlen) */
 
 #ifndef _LIBC16_STRING_H
 #define _LIBC16_STRING_H
@@ -33,6 +33,7 @@ char * __cdecl strncat(char *dst, const char *src, size_t n);
 int    __cdecl strncmp(const char *s1, const char *s2, size_t n);
 char * __cdecl strncpy(char *dst, const char *src, size_t n);
 int    __cdecl strnicmp(const char *s1, const char *s2, size_t n);
+size_t __cdecl strnlen(const char *s, size_t maxlen);
 char * __cdecl strpbrk(const char *s, const char *accept);
 char * __cdecl strrchr(const char *s, int c);
 size_t __cdecl strcspn(const char *s, const char *reject);

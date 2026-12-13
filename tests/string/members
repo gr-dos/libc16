@@ -8,3 +8,4 @@ copy: cstart fmemcpy memcpy memmove memset
 tokens: cstart strcmp strspn strtok
 coll: cstart memcmp memset strcmp strcoll strlen strxfrm
 long: cstart memcmp memset strcspn strlen strspn strxfrm
+strnlen: cstart memset strnlen

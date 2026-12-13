@@ -2,7 +2,7 @@
 
 **Header:** `<string.h>`  
 **Members:** one per function  
-**Tests:** `tests/string` (`strspn` and `strtok` in `tests/string/tokens`, `strcoll` and `strxfrm` in `tests/string/coll`, lengths past 32767 in `tests/string/long`, `strupr` in `tests/string/upper`, `memchr` in `tests/string/memchr`, the copies and fills in `tests/string/copy`), `tests/memperf` (their time)
+**Tests:** `tests/string` (`strspn` and `strtok` in `tests/string/tokens`, `strcoll` and `strxfrm` in `tests/string/coll`, lengths past 32767 in `tests/string/long`, `strupr` in `tests/string/upper`, `memchr` in `tests/string/memchr`, the copies and fills in `tests/string/copy`, `strnlen` in `tests/string/strnlen`), `tests/memperf` (their time)
 
 This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation.
 
@@ -10,6 +10,7 @@ This is the behavioural spec an implementation is written from (decision 6). It 
 
 - C89 7.11 (string handling): `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strerror`, `strlen`, `strncat`, `strncmp`, `strncpy`, `strpbrk`, `strrchr`, `strcspn`, `strstr`, `strspn`, `strtok`, `strcoll` and `strxfrm`; 7.4.1.1 for the C locale, the only one libc16 has.
 - Microsoft C 5.1 run-time library reference, for the Microsoft names `strdup`, `stricmp`, `strlwr`, `strupr` and `strnicmp`; Microsoft C 6.0's and Open Watcom's documentation of `_fmemcpy`.
+- POSIX.1-2008 (IEEE Std 1003.1-2008), for `strnlen`, a post-C90 addition (`docs/C90-COVERAGE.md` §6, ticket P1, #63).
 - `docs/spec/io.md` for the `errno` values `strerror` describes.
 
 ## Standard functions
@@ -30,6 +31,12 @@ Full C89 semantics. In particular: comparisons (`memcmp`, `strcmp`, `strncmp`) c
 - **`char *strupr(char *s)`:** converts `a`–`z` in `s` to `A`–`Z` in place and returns `s`; no other characters are changed, bytes from 80h up included.
 - **`int strnicmp(const char *s1, const char *s2, size_t n)`:** as `strncmp`, comparing as `stricmp` does.
 - **`void __far *_fmemcpy(void __far *dst, const void __far *src, size_t n)`:** `memcpy` with far pointers, in every model; the objects need not be in `DGROUP`.
+
+## POSIX functions
+
+Post-C90 additions (#63). Their names begin with `str` and a lowercase letter, which C89 7.13.8 reserves for future additions to `<string.h>`, so declaring them there takes no name from a conforming program.
+
+- **`size_t strnlen(const char *s, size_t maxlen)`:** the number of characters before the first null in `s`, or `maxlen` if there is no null among the first `maxlen` bytes. It reads at most `maxlen` bytes, comparing the count with `maxlen` before reading each, so `s` need not be terminated if it has at least `maxlen` bytes; with `maxlen` 0 it reads nothing. It counts in a `size_t` and subtracts no pointers, so lengths past 32767 are right (see "Lengths past 32767" above). Bytes from 80h are characters like any other. 25, 28 and 28 bytes (small, compact, large), and it links nothing else, against an estimate of about 30. (*tested*: `tests/string/strnlen`: `maxlen` 0, below, at and above the length and `SIZE_MAX`; an array of 5 with no terminator; a null inside; high bytes; lengths of 32767, 32768 and 40000 in every model.)
 
 ## Copies and fills
 

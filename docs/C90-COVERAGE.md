@@ -310,7 +310,7 @@ These are kept separate from the C90 inventory. They are already in the headers,
 | `<stdint.h>` | **Done** (#63) | Header only, no member (`docs/spec/stdint.md`). Exact, least and fast types to 64 bits (`long long`, accepted even with `-za`), the fast 8-bit types `int`; `intptr_t` `int` in the small model and `long` in the compact and large; limits with their promoted types and the constant macros; `WINT_MIN`/`WINT_MAX` left out with `wint_t`. Tested by `tests/check-abi` (with and without `-j`, with `-za`, and failing controls) and `tests/stdint`. |
 | `<stdbool.h>` | **Done** (#63) | Header only, no member (`docs/spec/stdbool.md`). `bool` is `_Bool`; with `-za`, which has no `_Bool`, the header stops at an `#error` naming the cause rather than falling back to a type that truncates. Tested by `tests/check-abi` and `tests/stdbool`. |
 | `<inttypes.h>` | missing | The `PRI*`/`SCN*` macros matter only with libkitchen16's `printf` (which lacks C99 length modifiers: `hh`, `ll`, `j`, `z`, `t`). `strtoimax` and `imaxabs` are cheap. Defer until the formatting side supports them. |
-| `strnlen` | missing | **Estimate:** about 30 bytes |
+| `strnlen` | **Done** (#63) | In `<string.h>` (`docs/spec/string.md`, "POSIX functions"): 25, 28 and 28 bytes (small, compact, large), linking nothing else, against an estimate of about 30. Tested by `tests/string/strnlen`. |
 | `strcasecmp` `strncasecmp` | missing | the same as `stricmp`/`strnicmp` (59 and 75 bytes); separate members or symbol aliases |
 | `getopt` | missing | POSIX, with globals `optarg`, `optind`, `opterr` and `optopt`. **Estimate:** 300–500 bytes. Its error messages go to `stderr` without `printf`. |
 | `snprintf` `vsnprintf` | K | in libkitchen16 already |
