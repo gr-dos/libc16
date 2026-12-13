@@ -1,13 +1,13 @@
 # Each test program links only the members it calls.
 
 qsort: cstart i4m memset qsort
-abort: abort atexit close cstart doserr errno fdtab open
+abort: abort aerun atexit close cstart doserr errno fdtab open
 abortchk: close cstart doserr errno fdtab memcmp open read strlen
 rand: cstart rand srand
-atexit: atexit cstart
-atexitx: atexit cstart exit
-atexit32: atexit cstart
-atexitn: atexit cstart exit
+atexit: aerun atexit cstart
+atexitx: aerun atexit cstart exit
+atexit32: aerun atexit cstart
+atexitn: aerun atexit cstart exit
 bsearch: bsearch cstart
 div: abs cstart div i4d i4m labs ldiv u4d
 mbchar: cstart mblen mbstowcs mbtowc memcmp memset wcstombs wctomb

@@ -11,7 +11,10 @@
 ; calls exit (which walks the table again, calling run_atexit again) or
 ; registers another leaves a list that the next call carries on with:
 ; every function is called at most once, and one registered during
-; termination is called next.
+; termination is called next. A registration also points
+; __libc16_aerun (crt/aerun.c) at run_atexit, so that tmpfile's termination
+; routine (crt/tmpexit.asm) can run the functions first, as C89 7.10.4.3
+; orders, wherever the two routines are in the table.
 ;
 ; Function pointers are near, or far in the large model (crt/model.inc).
 ; The list is in BSS, so it starts empty with or without the core startup.
@@ -44,6 +47,11 @@ DGROUP  group   LIBC16_INIT_BEGIN, LIBC16_INIT, LIBC16_INIT_END, \
                 LIBC16_EXIT_BEGIN, LIBC16_EXIT, LIBC16_EXIT_END, _BSS
 
 _BSS    segment
+ifdef FARCODE
+        extrn   ___libc16_aerun:dword   ; crt/aerun.c, for tmpexit
+else
+        extrn   ___libc16_aerun:word
+endif
 count   dw      ?                       ; functions registered
 ifdef FARCODE
 funcs   dd      ATEXIT_MAX dup (?)      ; offset, then segment
@@ -82,6 +90,10 @@ ifdef FARCODE
         mov     word ptr funcs[bx+2], es
 endif
         mov     word ptr funcs[bx], ax
+        mov     word ptr ___libc16_aerun, offset run_atexit
+ifdef FARCODE
+        mov     word ptr ___libc16_aerun + 2, seg run_atexit
+endif
         xor     ax, ax
         ret
 full:   xchg    ax, bx                  ; ATEXIT_MAX: nonzero

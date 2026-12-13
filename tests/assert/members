@@ -4,5 +4,5 @@
 
 assertnd: cstart
 assertok: abort assert cstart
-assertf: abort assert atexit close cstart doserr errno fdtab open
+assertf: abort aerun assert atexit close cstart doserr errno fdtab open
 assertck: close cstart doserr errno fdtab memcmp open read strlen

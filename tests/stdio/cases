@@ -20,6 +20,7 @@ freonly 0 freonly
 tmpnam  0 tmpnam
 tmpfile 0 tmpfile
 tmpexit 0 tmpexit
+aetmp   0 aetmp
 
 # a floppy image for tmpfile's change of drive
 mount D TMPVOL

@@ -174,6 +174,11 @@ $(TEST)/io/doserrno.EXE: $(TEST)/stdbuf/wrhook.obj
 # stdio's seek test also links it, to make fseek's and ftell's seeks fail.
 $(TEST)/stdio/seek.EXE: $(TEST)/io/seekfail.obj
 
+# aetmpa and aetmpt link atexit's and tmpexit's objects before the
+# library, so that each is first in the termination table.
+$(TEST)/stdio/aetmpa.EXE: $(OBJ)/atexit.obj
+$(TEST)/stdio/aetmpt.EXE: $(OBJ)/tmpexit.obj
+
 # tmpfail links a hook that makes tmpnam's attribute check fail and
 # tmpfile's every open find a file.
 $(TEST)/stdio/tmpfail.EXE: $(TEST)/stdio/nmhook.obj
