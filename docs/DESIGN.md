@@ -157,6 +157,8 @@ Do **not** implement a feature simply because a conventional libc offers it. Fir
 
 Avoid a partial `sprintf` or `printf` under the standard name. In consumers where formatting needs are trivial, first consider using normal C string operations or small prefixed helpers (as was done when removing `sprintf` from GR-DOS `MEM`). If and when a standard formatting function is offered, define its conformance and ensure that optional conversions do not impose costs on programs that do not call it.
 
+The standard formatting functions, `strtod`, `atof`, `difftime` and `<math.h>` are gr-dos/libkitchen16's, a separate library, never libc16's. A program that links it may compile with **`-DLIBC16_KITCHEN16`**, and libc16's `<stdio.h>`, `<stdlib.h>` and `<time.h>` then include libkitchen16's declarations for them (`<kitchen16/stdio.h>`, `<kitchen16/stdlib.h>`, `<kitchen16/time.h>`), so the program needs only the standard headers; without the macro they declare only what libc16 provides. It is a header-level opt-in: libc16's library references nothing of libkitchen16's (`docs/ABI.md`, "The `LIBC16_KITCHEN16` opt-in").
+
 ## 8. Consumers and integration order
 
 ### Standalone utilities first
