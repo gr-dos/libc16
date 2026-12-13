@@ -16,6 +16,7 @@ perrfre 0 perrfre
 fpos 0 fpos
 freopen 0 freopen
 frestd  0 frestd
+freonly 0 freonly
 tmpnam  0 tmpnam
 tmpfile 0 tmpfile
 tmpexit 0 tmpexit

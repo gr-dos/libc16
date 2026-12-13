@@ -21,3 +21,5 @@ tmpexit: access bufhook chdir close cstart doserr dosexec envblock errno fclose 
 tmpexkid: bufexit bufhook bufio chdir close cstart doserr errno exit fclose fdtab fmode fopen fputs free getcwd malloc memcpy open setvbuf streams strlen tmpexit tmpfile tmphook tmpnam unlink write
 frestd: bufhook close cstart doserr dosexec dup dup2 envblock errno fclose fdtab fflush fmode fputc fputs freopen memcmp open puts read spawnl spawnx stderr stdout strlen tmphook unlink write
 frekid: cstart
+# freopen alone: no streams, fopen, bufio, malloc, free or setvbuf.
+freonly: bufhook close cstart doserr dup dup2 errno fdtab fmode fputs freopen memcmp open read stdout strlen tmphook unlink write
