@@ -37,6 +37,22 @@ static void far_positions(void)
     CHECK(fclose(fp) == 0 && remove("FPOSBIG.DAT") == 0);
 }
 
+/* fsetpos keeps the error indicator, as fseek does and rewind does not
+ * (#77 F2): a write to a read-only stream sets it */
+static void keeps_error(void)
+{
+    fpos_t p;
+    FILE *fp = fopen("FPOS.TXT", "rb");
+
+    CHECK(fp != NULL && fgetc(fp) == 'J');
+    CHECK(fgetpos(fp, &p) == 0 && p == 1L);
+    CHECK(fputc('x', fp) == EOF && ferror(fp));
+    CHECK(fgetc(fp) == 'e' && fsetpos(fp, &p) == 0);
+    CHECK(ferror(fp));
+    CHECK(fgetc(fp) == 'e');
+    CHECK(fclose(fp) == 0);
+}
+
 int main(void)
 {
     static char buf[16];
@@ -98,6 +114,7 @@ int main(void)
     fp = fopen("FPOS.TXT", "rb");
     CHECK(fp != NULL && fgets(line, sizeof line, fp) != NULL && strcmp(line, "Jello") == 0);
     CHECK(fclose(fp) == 0);
+    keeps_error();
     CHECK(remove("FPOS.TXT") == 0);
 
     far_positions();
