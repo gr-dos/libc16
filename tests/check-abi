@@ -61,6 +61,12 @@ without C<-j> and with C<-za>; and the check fails for C<int16_t> as
 C<short>, for 65535 as C<unsigned> and for -32768 as C<int>
 (C<-DWRONG=1> to 3);
 
+=item * C<bool> from C<< <stdbool.h> >> is C<_Bool>, so that a conversion to it
+gives 0 or 1, and C<true>, C<false> and C<__bool_true_false_are_defined>
+have their values in C<#if> (F<tests/abi/stdbool.c>), with and without
+C<-j>; with C<-za> the header stops at its own C<#error>; and the check
+fails when C<bool> is C<unsigned char> (C<-DWRONG>);
+
 =item * the C<LIBC16_KITCHEN16> opt-in, with the stub parts in F<tests/abi/k16>:
 C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
 (F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
@@ -128,6 +134,12 @@ check('<stdint.h> check fails: int16_t is not short', !compile('stdint', '-DWRON
 check("<stdint.h> check fails: $_->[0]", !compile('stdint', "-DWRONG=$_->[1]")
   && slurp("$out/stdint.err") =~ /E1020: Dimension cannot be 0 or negative/)
   for ['65535 is not unsigned', 2], ['-32768 is not int', 3];
+check("<stdbool.h> bool is _Bool$_->[0]", compile('stdbool', @{$_->[1]}))
+  for ['', []], [', plain char signed (-j)', ['-j']];
+check('<stdbool.h> with -za stops at its #error', !compile('stdbool', '-za')
+  && slurp("$out/stdbool.err") =~ /E1091: <stdbool.h> needs _Bool, which wcc does not have with -za/);
+check('<stdbool.h> check fails for unsigned char', !compile('stdbool', '-DWRONG')
+  && slurp("$out/stdbool.err") =~ /E1020: Dimension cannot be 0 or negative/);
 my @k16 = ('-DLIBC16_KITCHEN16', '-Itests/abi/k16');
 check('LIBC16_KITCHEN16: the headers include the parts', compile('k16opt', @k16));
 check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k16lib', @k16));

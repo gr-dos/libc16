@@ -1,0 +1,3 @@
+# <stdbool.h> is macros only: it adds no member.
+
+bools: cstart

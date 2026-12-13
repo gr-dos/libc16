@@ -288,7 +288,7 @@ The 32- and 64-bit helpers are in libc16 and tested (`docs/spec/arith.md`). The 
 
 ### 5.4 Other compiler facts
 
-wcc defines `__STDC__`, `__STDC_VERSION__` and `_Bool` in its default mode (not with `-za`). These are relevant to C99 additions (§6). `long double` is the same as `double`.
+wcc defines `__STDC__`, `__STDC_VERSION__` and `_Bool` in its default mode (not with `-za`, which defines `_NO_EXT_KEYS` instead; `<stdbool.h>` stops there, #63). These are relevant to C99 additions (§6). `long double` is the same as `double`.
 
 ## 6. Extensions provided now (outside C90)
 
@@ -308,7 +308,7 @@ These are kept separate from the C90 inventory. They are already in the headers,
 | Candidate | Today | Note |
 |---|---|---|
 | `<stdint.h>` | **Done** (#63) | Header only, no member (`docs/spec/stdint.md`). Exact, least and fast types to 64 bits (`long long`, accepted even with `-za`), the fast 8-bit types `int`; `intptr_t` `int` in the small model and `long` in the compact and large; limits with their promoted types and the constant macros; `WINT_MIN`/`WINT_MAX` left out with `wint_t`. Tested by `tests/check-abi` (with and without `-j`, with `-za`, and failing controls) and `tests/stdint`. |
-| `<stdbool.h>` | missing | Header only. wcc has `_Bool` unless `-za` (X). |
+| `<stdbool.h>` | **Done** (#63) | Header only, no member (`docs/spec/stdbool.md`). `bool` is `_Bool`; with `-za`, which has no `_Bool`, the header stops at an `#error` naming the cause rather than falling back to a type that truncates. Tested by `tests/check-abi` and `tests/stdbool`. |
 | `<inttypes.h>` | missing | The `PRI*`/`SCN*` macros matter only with libkitchen16's `printf` (which lacks C99 length modifiers: `hh`, `ll`, `j`, `z`, `t`). `strtoimax` and `imaxabs` are cheap. Defer until the formatting side supports them. |
 | `strnlen` | missing | **Estimate:** about 30 bytes |
 | `strcasecmp` `strncasecmp` | missing | the same as `stricmp`/`strnicmp` (59 and 75 bytes); separate members or symbol aliases |
