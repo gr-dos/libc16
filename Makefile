@@ -117,7 +117,7 @@ SUITE_EXES := $(patsubst tests/%.c,$(TEST)/%.EXE,$(SUITE_SRCS))
 TEST_OBJS := $(patsubst %,$(TEST)/startup/%.obj,$(STARTUP)) $(TEST)/startup/codepad.obj $(TEST)/startup/codeodd.obj \
 	$(TEST)/startup/ownstart.obj $(TEST)/startup/ownent.obj \
 	$(TEST)/startup/inittab.obj $(TEST)/startup/finitab.obj \
-	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/sret/sretasm.obj $(TEST)/signal/sigasm.obj \
+	$(TEST)/io/seekfail.obj $(TEST)/stdbuf/wrhook.obj $(TEST)/dos/esafter.obj $(TEST)/setjmp/sjasm.obj $(TEST)/sret/sretasm.obj $(TEST)/signal/sigasm.obj $(TEST)/locale/half/lmixj.obj \
 	$(TEST)/support/testio.obj \
 	$(SUITE_EXES:.EXE=.obj)
 
@@ -190,6 +190,10 @@ $(TEST)/setjmp/setjmp.EXE: $(TEST)/setjmp/sjasm.obj
 # lconvj is tests/locale/lconv.c built with plain char signed.
 $(TEST)/locale/lconvj.obj: tests/locale/lconv.c
 $(TEST)/locale/lconvj.obj: TCFLAGS += -j
+
+# lmix links one translation unit built without -j and one with it.
+$(TEST)/locale/lmix.EXE: $(TEST)/locale/half/lmixj.obj
+$(TEST)/locale/half/lmixj.obj: TCFLAGS += -j
 
 # signal also links its assembly helpers.
 $(TEST)/signal/signal.EXE: $(TEST)/signal/sigasm.obj
