@@ -2,19 +2,24 @@
 
 **Header:** `<string.h>`  
 **Members:** one per function  
-**Tests:** `tests/string` (`strupr` in `tests/string/upper`, `memchr` in `tests/string/memchr`, the copies and fills in `tests/string/copy`), `tests/memperf` (their time)
+**Tests:** `tests/string` (`strspn` and `strtok` in `tests/string/tokens`, `strcoll` and `strxfrm` in `tests/string/coll`, `strupr` in `tests/string/upper`, `memchr` in `tests/string/memchr`, the copies and fills in `tests/string/copy`), `tests/memperf` (their time)
 
 This is the behavioural spec an implementation is written from (decision 6). It does not describe any existing implementation.
 
 ## Sources
 
-- C89 7.11 (string handling): `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strerror`, `strlen`, `strncat`, `strncmp`, `strncpy`, `strpbrk`, `strrchr`, `strcspn`, `strstr`.
+- C89 7.11 (string handling): `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcat`, `strchr`, `strcmp`, `strcpy`, `strerror`, `strlen`, `strncat`, `strncmp`, `strncpy`, `strpbrk`, `strrchr`, `strcspn`, `strstr`, `strspn`, `strtok`, `strcoll` and `strxfrm`; 7.4.1.1 for the C locale, the only one libc16 has.
 - Microsoft C 5.1 run-time library reference, for the Microsoft names `strdup`, `stricmp`, `strlwr`, `strupr` and `strnicmp`; Microsoft C 6.0's and Open Watcom's documentation of `_fmemcpy`.
 - `docs/spec/io.md` for the `errno` values `strerror` describes.
 
 ## Standard functions
 
 Full C89 semantics. In particular: comparisons (`memcmp`, `strcmp`, `strncmp`) compare as `unsigned char` and return a negative, zero or positive `int`; `strchr` and `strrchr` find the terminating null when `c` is `'\0'`; `memcpy` of overlapping objects is undefined, and `memmove` copies as if through a temporary; `strncpy` pads with nulls to `n` bytes and does not terminate a source of `n` or more characters; `strncat` appends at most `n` characters and always a terminator; `strpbrk` returns the first character of `s` that is in `accept`, or a null pointer; `strcspn(s, reject)` is the length of the initial part of `s` containing no character of `reject` (`strlen(s)` if `reject` is empty); `strstr(s, find)` returns the first occurrence of the string `find` in `s`, `s` itself if `find` is empty, or a null pointer; `memchr(s, c, n)` returns a pointer to the first of the `n` bytes at `s` equal to `c` converted to `unsigned char`, or a null pointer: it examines exactly those bytes, stopping at none of them, so a null byte is found like any other and nothing past the `n`th is read; `n` of 0 is valid for the `mem` functions and the `strn` functions.
+
+- **`size_t strspn(const char *s, const char *accept)`:** the length of the initial part of `s` that consists only of characters in `accept` (0 if `accept` is empty).
+- **`char *strtok(char *s, const char *delim)`:** C89 7.11.5.8. A call with `s` not null starts a new string; a call with a null pointer continues the one before. Each call skips characters in `delim` (which may differ from call to call), returns a pointer to the next token, and overwrites the character that ends it with a null; if only delimiters remain, it returns a null pointer, and so does every later call with a null pointer until a new string is given. The position is kept in one static pointer (a near pointer in the small model, far in compact and large), shared by every caller, so `strtok` is not reentrant. A null-pointer call before any string is given returns a null pointer.
+- **`int strcoll(const char *s1, const char *s2)`:** in the C locale, `strcmp`. Its own member, which links `strcmp`.
+- **`size_t strxfrm(char *dst, const char *src, size_t n)`:** in the C locale the transformation is the identity, so that `strcmp` of two results orders as `strcoll` of the originals. Copies `src`, with its terminator, to `dst` if `strlen(src)` is less than `n`; otherwise copies the first `n` characters and no terminator (C89 says the contents are then indeterminate). Returns `strlen(src)`. With `n` of 0, `dst` may be a null pointer and nothing is written.
 
 ## Microsoft functions
 

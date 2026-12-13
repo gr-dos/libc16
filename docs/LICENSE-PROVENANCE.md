@@ -66,6 +66,7 @@ libc16's own source is MIT (`LICENSE`). Licensing is a release gate (DESIGN.md Â
 | `glob`, `globfree` | `crt/glob.c`, `crt/globfree.c` | `docs/spec/glob.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "Wildcard expansion" |
 | `bufio`, changed: aligned binary writes | `crt/bufio.c` | `docs/spec/stdio.md` | Claude (Opus 5.5), one session for spec, tests and code; | Written from the spec; see "Aligned buffered writes" | approved by Graham Ollis, 2026-12-11 |
 | `systeme`, `envblock`; changes to `system` and `spawnx` | `crt/systeme.c`, `crt/envblock.c`, `crt/system.c`, `crt/spawnx.c` | `docs/spec/process.md` | Specs and tests: Claude (Opus 5.5), design session. Code: Claude (Opus 5.5), separate session. | Written from the spec; see "`libc16_systeme`" | approved by Graham Ollis, 2026-12-11 |
+| `strspn`, `strtok`, `strcoll`, `strxfrm` | `crt/strspn.c`, `crt/strtok.c`, `crt/strcoll.c`, `crt/strxfrm.c` | `docs/spec/string.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "`strspn`, `strtok`, `strcoll` and `strxfrm`" |
 | `abs`, `labs`, `div`, `ldiv`, `atol`, `bsearch` | `crt/abs.c`, `crt/labs.c`, `crt/div.c`, `crt/ldiv.c`, `crt/atol.c`, `crt/bsearch.c` | `docs/spec/stdlib.md`, `docs/spec/format.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "Structure returns, `div` and the rest" |
 | `puts`, `getchar`, `rewind`, `perror` | `crt/puts.c`, `crt/getchar.c`, `crt/rewind.c`, `crt/perror.c` | `docs/spec/stdio.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "`puts`, `getchar`, `rewind` and `perror`" |
 | `assert`; `<float.h>` and `<assert.h>` | `crt/assert.c`, `include/assert.h`, `include/float.h` | `docs/spec/assert.md`, `docs/spec/float.md` | Claude (Opus 5.5), one session for spec, tests and code; human review pending | Written from the spec; see "`<float.h>` and `<assert.h>`" |
@@ -222,6 +223,10 @@ No Open Watcom runtime source or header was read and none of its libraries was d
 ### The code reserve
 
 The startup's code reserve (0.12, #27) moves `sigtab`'s 2-byte `BEGCODE` segment, which the 0.11 implementation session wrote, into `cstart`, for every small and compact program. The design session wrote the "Null function pointer" section of `docs/spec/startup.md`, the matching changes to `docs/spec/signal.md` and `docs/ABI.md`, `tests/startup/code0.c` and the code checks in `tests/startup/check-null`, committed before any code. A separate implementation session, in a copy of the repository without git history and told to read nothing outside it, added the segment to `crt/cstart.asm` and removed it from `crt/sigtab.asm`. It found by its own links that `option eliminate` dropped an unreferenced reserve, so `LIBC16_NULL`'s word is now the reserve's offset, which is 0, keeping it linked at no cost. It changed no spec or test. No Open Watcom runtime source or header was read and none of its libraries was disassembled.
+
+### `strspn`, `strtok`, `strcoll` and `strxfrm`
+
+`strspn`, `strtok`, `strcoll` and `strxfrm` (#55) are ordinary library code, so decision 6 lets one session write the spec, the tests and the code, and one did: the spec and tests first, then each function in its own commit. Its sources: C89 7.11.4.3, 7.11.4.5, 7.11.5.6 and 7.11.5.8, and 7.4.1.1 for the C locale; libc16's own spec, members and tests (`strcspn`, `strcmp`). It read no Open Watcom runtime source or other C library's source, and disassembled no library but libc16's own objects, for their sizes.
 
 ### Structure returns, `div` and the rest
 

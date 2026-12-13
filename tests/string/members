@@ -5,3 +5,5 @@ search: cstart strcmp strcspn strstr
 upper: cstart strcmp strlwr strupr
 memchr: cstart memchr
 copy: cstart fmemcpy memcpy memmove memset
+tokens: cstart strcmp strspn strtok
+coll: cstart memcmp memset strcmp strcoll strlen strxfrm
