@@ -49,6 +49,11 @@ F<getsext.c>, which declares C<gets> itself, compiles but does not link,
 the linker naming C<_gets> as undefined, while with C<-DCONTROL> (C<fgets>)
 it links;
 
+=item * C<wchar_t> is exactly C<unsigned short>, not merely the same size,
+from C<< <stddef.h> >> then C<< <stdlib.h> >>, the reverse, each alone, and
+each included twice (F<tests/abi/wchar.c> with C<-DORDER=1> to 5), and the
+check fails for C<unsigned int> (C<-DWRONG>);
+
 =item * the C<LIBC16_KITCHEN16> opt-in, with the stub parts in F<tests/abi/k16>:
 C<< <stdio.h> >>, C<< <stdlib.h> >> and C<< <time.h> >> include their parts
 (F<k16opt.c>), C<< <stdlib.h> >> and C<< <time.h> >> without C<< <stdio.h> >>
@@ -93,6 +98,11 @@ check('fgets, the control for gets, compiles', compile('fgets'));
 check('getsext compiles', compile('getsext'));
 check('no member defines gets', !link_lib('getsext') && slurp("$out/getsext.lnk") =~ /\b_gets is an undefined reference/);
 check('getsext with fgets links', compile('getsext', '-DCONTROL') && link_lib('getsext'));
+my @orders = ('<stddef.h> then <stdlib.h>', '<stdlib.h> then <stddef.h>', '<stddef.h> alone',
+  '<stdlib.h> alone', 'both twice');
+check("wchar_t is unsigned short: $orders[$_ - 1]", compile('wchar', "-DORDER=$_")) for 1 .. 5;
+check('wchar_t is not unsigned int', !compile('wchar', '-DORDER=1', '-DWRONG')
+  && slurp("$out/wchar.err") =~ /W113: Pointer type mismatch/);
 my @k16 = ('-DLIBC16_KITCHEN16', '-Itests/abi/k16');
 check('LIBC16_KITCHEN16: the headers include the parts', compile('k16opt', @k16));
 check('LIBC16_KITCHEN16: <stdlib.h> and <time.h> without <stdio.h>', compile('k16lib', @k16));

@@ -1,0 +1,6 @@
+tests/abi/wchar.c(29): Warning! W113: Pointer type mismatch
+tests/abi/wchar.c(29): Note! I2003: source conversion type is 'unsigned short *'
+tests/abi/wchar.c(29): Note! I2004: target conversion type is 'unsigned int *'
+tests/abi/wchar.c(30): Warning! W113: Pointer type mismatch
+tests/abi/wchar.c(30): Note! I2003: source conversion type is 'unsigned int *'
+tests/abi/wchar.c(30): Note! I2004: target conversion type is 'unsigned short *'
