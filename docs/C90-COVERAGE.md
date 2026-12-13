@@ -296,14 +296,15 @@ These are kept separate from the C90 inventory. They are already in the headers,
 
 | Source | Interfaces |
 |---|---|
-| C99 | `LLONG_MIN`, `LLONG_MAX` and `ULLONG_MAX`; `long long` helpers; `_IOLBF` behaviour from C99 7.19.3 |
+| C99 | `LLONG_MIN`, `LLONG_MAX` and `ULLONG_MAX`; `long long` helpers; `_IOLBF` behaviour from C99 7.19.3; `<stdint.h>` and `<stdbool.h>` (#63) |
+| POSIX | `strnlen`, `strcasecmp`, `strncasecmp` (`<string.h>`); `getopt`, `optarg`, `optind`, `opterr`, `optopt` (`<unistd.h>`) (#63) |
 | POSIX / Microsoft | `fdopen`, `fileno` (macro only), `strdup`, `getcwd`, `chdir`, `mkdir`, `rmdir`, `access`, `chmod`, `stat`, `fstat`, `utime`, `open`, `close`, `read`, `write`, `lseek`, `dup`, `dup2`, `isatty`, `unlink`, `getpid`, `isascii`; `<fcntl.h>`, `<sys/types.h>`, `<sys/stat.h>`, `<sys/utime.h>` |
 | Microsoft C / DOS | `stricmp`, `strnicmp`, `strlwr`, `strupr`, `_fmemcpy`, `_fullpath`, `_MAX_PATH`, `_doserrno`, `tzset`, `timezone`, `daylight`, `tzname`, `chsize`, `filelength`, `setmode`, the `spawn*` family, `<dos.h>` (`int86`…`bdos`, `_dos_*`, `_harderr`, `MK_FP`, `_psp`), `<conio.h>` (`kbhit`, `getch`, `putch`) |
 | libc16 | `libc16_ltoa`, `libc16_ultoa`, `libc16_glob`, `libc16_globfree`, `libc16_systeme` |
 
-**Namespace.** The standard headers also declare names that a strictly conforming C90 program may define itself: `fdopen` (`<stdio.h>`); `tzset`, `timezone`, `daylight` and `tzname` (`<time.h>`); `NSIG` (`<signal.h>`). Names such as `strdup` and `isascii` are in reserved families (7.13), and underscore names are reserved, so those are allowed. No program has hit a clash yet. **Decided (Q8):** this behaviour is documented, here and in the specs, and not changed. No existing name is hidden behind a new feature macro, since that would break consumers.
+**Namespace.** The standard headers also declare names that a strictly conforming C90 program may define itself: `fdopen` (`<stdio.h>`); `tzset`, `timezone`, `daylight` and `tzname` (`<time.h>`); `NSIG` (`<signal.h>`). Names such as `strdup` and `isascii` are in reserved families (7.13), and underscore names are reserved, so those are allowed. No program has hit a clash yet. The additions of #63 take no name from a C90 program: `strnlen`, `strcasecmp` and `strncasecmp` are in the `str` family reserved for `<string.h>`, and `<stdint.h>`, `<stdbool.h>` and `<unistd.h>` are headers a C90 program does not include. **Decided (Q8):** this behaviour is documented, here and in the specs, and not changed. No existing name is hidden behind a new feature macro, since that would break consumers.
 
-**Candidate additions from #47, audited first:**
+**Candidate additions from #47, audited first** (those marked **Done** were added in #63):
 
 | Candidate | Today | Note |
 |---|---|---|
@@ -418,7 +419,7 @@ The sequence is approved. Each one is small, has its own spec and tests in every
 | K1 | libkitchen16: `difftime`; `sscanf`, then `fscanf`/`scanf`; measure integer-only `printf` and `sscanf` to optimise the library (not to move them) | optional | separate repository; does not block core 1.00. **Done** (libkitchen16 0.04) |
 | K2 | libkitchen16: `%n` and `%p` in the `printf` family (`%p` as `SSSS:OOOO` with far data and `OOOO` in small is a proposal; specify it) | optional | completes 7.9.6.1. **Done** (libkitchen16 0.04, as proposed) |
 | K3 | libkitchen16: split `<kitchen16.h>` into per-standard-header parts. `<kitchen16.h>` is not renamed and still works as today, including the parts or repeating them; a test includes it alone, and with the parts | optional | needed by ticket 13. **Done** (libkitchen16 0.04) |
-| P1 | after the C90 core: `<stdint.h>`, `<stdbool.h>`, `strnlen`, `strcasecmp`/`strncasecmp`, `getopt` | post-C90 | separate from C90 |
+| P1 | after the C90 core: `<stdint.h>`, `<stdbool.h>`, `strnlen`, `strcasecmp`/`strncasecmp`, `getopt` | post-C90 | separate from C90. **Done** (#63); `<inttypes.h>`, `environ` and `opendir` still deferred (§6) |
 
 ### 9.1 Acceptance criteria for core 1.00
 
